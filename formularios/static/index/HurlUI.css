@@ -1,0 +1,284 @@
+@import url("https://fonts.googleapis.com/css?family=Roboto+Condensed");
+@import url("https://fonts.googleapis.com/css?family=Poppins");
+@import url("https://fonts.googleapis.com/css?family=Montserrat");
+@import url("https://fonts.googleapis.com/css?family=Times+New+Roman");
+.formularios-module {
+	margin: 0;
+	padding: 0;
+	font-family: var(--bs-body-font-family, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", "Liberation Sans", sans-serif);
+}
+
+:where(.formularios-module) .center {
+	text-align: center;
+}
+
+:where(.formularios-module) .link {
+    color: #000;
+    text-decoration: none;
+    opacity: .7;
+}
+:where(.formularios-module) .link:hover {opacity: .4;}
+
+:where(.formularios-module) .margin {
+	margin: 20px;
+}
+
+:where(.formularios-module) .margin-top-bottom {
+	margin: 20px 0;
+}
+
+:where(.formularios-module) .margin-left-right {
+	margin: 0 20px;
+}
+
+:where(.formularios-module) .text-link {
+	opacity: .8;
+}
+
+:where(.formularios-module) .text-link:hover {
+	opacity: .4;
+}
+:where(.formularios-module) .container {
+	padding-right: 15px;
+	padding-left: 15px;
+	margin-right: auto;
+	margin-left: auto;
+}
+:where(.formularios-module) .container-fluid {
+  	width: 100%;
+}
+
+:where(.formularios-module) .bg-dark, :where(.formularios-module) .btn-dark {
+	background-color: #1c1e1f !important;
+	color: #FFF !important;
+}
+
+:where(.formularios-module) .bg-light, :where(.formularios-module) .btn-light {
+	background-color: #DAE0E2 !important;
+	color: #000 !important;
+}
+
+:where(.formularios-module) .bg-black {
+	background-color: #000 !important;
+	color: #FFF !important;
+}
+
+:where(.formularios-module) .bg-white {
+	background-color: #FFF !important;
+	color: #000 !important;
+}
+
+.formularios-module[theme="dark"] {
+	background-color: #080808;
+	color: #FFF;
+}
+.formularios-module[theme="light"] {
+	background-color: #F5F5F5;
+	color: #000;
+}
+:where(.formularios-module) .text-dark {color: #1c1e1f !important;}
+:where(.formularios-module) .text-light {color: #DAE0E2 !important;}
+:where(.formularios-module) .text-danger {color: #E71C23 !important;}
+:where(.formularios-module) .text-success {color: #6AB04A !important;}
+:where(.formularios-module) .text-warning {color: #FFF222 !important;}
+:where(.formularios-module) .text-blur {opacity: .7;}
+:where(.formularios-module) .text-red {color : #e60000 !important;}
+:where(.formularios-module) .text-darkblue {color : #000066 !important;}
+:where(.formularios-module) .text-blue {color : #0000ff !important;}
+:where(.formularios-module) .text-green {color: #00b300 !important;}
+:where(.formularios-module) .text-darkgreen {color: #004d00 !important;}
+:where(.formularios-module) .text-lightgreen {color: #00e600 !important;}
+:where(.formularios-module) .text-orange {color: #ff9900 !important;}
+:where(.formularios-module) .text-cyan {color: #33ffff !important;}
+:where(.formularios-module) .text-gray {color: #ccccb3 !important;}
+
+
+
+:where(.formularios-module) .box {
+	padding: 10px;
+	border: 1px solid #999;
+	border-radius: 5px;
+	width: -webkit-fill-available;
+	width: -moz-available;
+}
+
+:where(.formularios-module) .box-image img, :where(.formularios-module) .box-image {
+	width: 100%;
+}
+:where(.formularios-module) .box-title, :where(.formularios-module) .heading-title {
+	font-weight: bold;
+	text-align: center;
+	font-family: "Montserrat";
+	padding: 2px 5px;
+	border-bottom: 0.5px solid #e6e6e6;
+}
+
+:where(.formularios-module) .box-text {
+	font-family: "Roboto Condensed";
+}
+
+:where(.formularios-module) .box-shadow {
+	box-shadow: 3px 5px 11px;
+}
+
+:where(.formularios-module) .form-label, :where(.formularios-module) .text-label {
+	font-family: "Poppins", "Arial";
+	margin: 10px 0;
+}
+
+:where(.formularios-module) .form-group {
+	margin: 16px 14px;
+}
+
+/*.form-control{*/
+/*	color: black;*/
+/*	border: 1px solid #bfbfbf;*/
+/*	width: -webkit-fill-available;*/
+/*	width: -moz-available;*/
+/*	border-radius: 5px;*/
+/*	padding: 8px;*/
+
+/*}*/
+/*.form-hover:hover{*/
+/*	opacity: .7;*/
+/*	box-shadow: 2px 2px 3px;*/
+/*}*/
+:where(.formularios-module) .navbar {
+	margin: 0;
+	padding: 0;
+	overflow: hidden;
+	background-color: white;
+	width: 100%;
+}
+
+:where(.formularios-module) .nav-list {
+	margin: 0;
+	list-style-type: none;
+}
+:where(.formularios-module) .nav-logo, :where(.formularios-module) .nav-logo a {
+	float: left;
+	max-width: 200px;
+	margin: 10px;
+	text-decoration: none;
+	color: black;
+	font-size: 1.5rem;
+}
+:where(.formularios-module) .navbar .nav-item {
+	display: block;
+	text-align: center;
+	padding: 14px 16px;
+	font-size: 17px;
+	float: right;
+}
+
+:where(.formularios-module) .navbar .nav-item a {
+	text-decoration: none;
+	color: black;
+}
+:where(.formularios-module) .navbar .nav-item a:hover {
+	opacity: .7;
+}
+
+:where(.formularios-module) .nav-icon {
+	display: none !important;
+}
+
+:where(.formularios-module) .fixed-top {
+	top: 0px;
+	position: fixed;
+}
+
+:where(.formularios-module) .fixed-bottom {
+	bottom: 0;
+	position: fixed;
+}
+
+:where(.formularios-module) .text-center {
+	text-align: center;
+}
+
+:where(.formularios-module) footer, :where(.formularios-module) .footer {
+	width: 100%;
+	float: left;
+}
+
+:where(.formularios-module) .copyright {
+	text-align: center;
+	font-size: 20px;
+	border-top: 1px solid;
+	padding: 10px;
+	background-color: #000;
+	color: #FFF;
+	margin: 0;
+}
+
+:where(.formularios-module) code {
+	text-align: center;
+	padding: 10px 20px;
+	border-radius: 5px;
+}
+
+:where(.formularios-module) .img-frame {
+	border: 1px solid #ddd;
+	border-radius: 4px;
+	padding: 5px;
+}
+
+:where(.formularios-module) .img-hover:hover {
+	 opacity: .4;
+}
+:where(.formularios-module) table {
+	width: 100%;
+}
+
+:where(.formularios-module) th {
+	height: 40px;
+}
+
+:where(.formularios-module) td {padding: 8px;}
+:where(.formularios-module) .table-border, :where(.formularios-module) .table-border table, :where(.formularios-module) .table-border th, :where(.formularios-module) .table-border tr, :where(.formularios-module) .table-border td {
+	border: 1px solid;
+}
+
+:where(.formularios-module) .table-white-black tr:nth-child(even) {background-color: #000; color: #FFF;}
+:where(.formularios-module) .table-white-black tr:nth-child(odd) {background-color: #FFF; color: #000;}
+:where(.formularios-module) .table-black-white tr:nth-child(odd) {background-color: #000; color: #FFF;}
+:where(.formularios-module) .table-black-white tr:nth-child(even) {background-color: #FFF; color: #000;}
+@media only screen and (max-width: 600px){
+	:where(.formularios-module) .nav-icon {
+		display: block !important;
+		position: absolute;
+		right: 20px;
+		top: 20px;
+	}
+
+	:where(.formularios-module) .nav-item {
+		float: left;
+		width: 100vw;
+	}
+	:where(.formularios-module) .nav-responsive {
+		display: block !important;
+	}
+	:where(.formularios-module) .nav-list-responsive {
+		display: none;
+	}
+}
+@media only screen and (max-width: 600px) {
+}
+@media only screen and (max-width: 768px){
+}
+@media only screen and (min-width: 768px) {
+	:where(.formularios-module) .container {
+		width: 750px;
+	}
+}
+@media only screen and (min-width: 992px) {
+	:where(.formularios-module) .container {
+		width: 970px;
+	}
+}
+@media only screen and (min-width: 1200px) {
+	:where(.formularios-module) .container {
+		width: 1170px;
+	}
+}

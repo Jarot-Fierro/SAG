@@ -1,0 +1,145 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block styles %}
+    {% include 'index/components/module_head.html' %}
+{% endblock %}
+{% block sidebar %}
+    {% include 'index/components/sidebar.html' %}
+{% endblock %}
+{% load get_property %}
+{% load generate_color %}
+{% load count %}
+{% block title %}Respuestas: {{ form.title }}{% endblock %}
+{% block scripts %}
+<script src="{% static 'index/session_timeout.js' %}"></script>
+<script src="{% static 'index/responses.js' %}" defer></script>
+{% endblock %}
+{% block content %}
+<div class="formularios-module app-content">
+<div class="container-fluid py-3">
+    {% include 'index/components/navbar.html' %}
+    <div class="container-fluid px-0">
+        <span id="bg-color" style="display: none;">{{form.background_color}}</span>
+        <span id="text-color" style="display: none;">{{form.text_color}}</span>
+        <div class="question-box card card-outline card-primary p-3 p-md-4 mb-4 p-4" id="responses">
+            {% if total_responses > 0 %}
+            <h1 class="response-title h4 mb-3">Respuestas individuales (Total: {{total_responses}}):</h1>
+            <ul class="list-group list-group-flush mb-3">
+                {% for i in responses %}
+                    {% if form.collect_email and form.collect_rut %}
+                        <li class="list-group-item px-0">
+                            <a href = "{% url 'formularios:response' form.code i.response_code %}" class="link-primary">Respuesta de {{i.responder_email}} ({{i.responder_rut}})</a>
+                            {% if i.is_test %}<span class="badge text-bg-warning ms-2">Prueba</span>{% endif %}
+                        </li>
+                    {% elif form.collect_email %}
+                        <li class="list-group-item px-0">
+                            <a href = "{% url 'formularios:response' form.code i.response_code %}" class="link-primary">Respuesta de {{i.responder_email}}</a>
+                            {% if i.is_test %}<span class="badge text-bg-warning ms-2">Prueba</span>{% endif %}
+                        </li>
+                    {% elif form.collect_rut %}
+                        <li class="list-group-item px-0">
+                            <a href = "{% url 'formularios:response' form.code i.response_code %}" class="link-primary">Respuesta de {{i.responder_rut}}</a>
+                            {% if i.is_test %}<span class="badge text-bg-warning ms-2">Prueba</span>{% endif %}
+                        </li>
+                    {% elif form.authenticated_responder %}
+                        <li class="list-group-item px-0">
+                            <a href = "{% url 'formularios:response' form.code i.response_code %}" class="link-primary">Respuesta de {{i.responder.username}}</a>
+                            {% if i.is_test %}<span class="badge text-bg-warning ms-2">Prueba</span>{% endif %}
+                        </li>
+                    {% else %}
+                        <li class="list-group-item px-0">
+                            <a href = "{% url 'formularios:response' form.code i.response_code %}" class="link-primary">Respuesta de {{i.responder_ip}}</a>
+                            {% if i.is_test %}<span class="badge text-bg-warning ms-2">Prueba</span>{% endif %}
+                        </li>
+                    {% endif %}
+                {% endfor %}
+            </ul>
+            <nav aria-label="Pagination for individual responses" class="mb-3">
+                <ul class="pagination pagination-sm mb-0">
+                    {% if responses.has_previous %}
+                        <li class="page-item"><a class="page-link" href="?page_responses=1&page_summary={{responsesSummary.number}}">&laquo; primera</a></li>
+                        <li class="page-item"><a class="page-link" href="?page_responses={{ responses.previous_page_number }}&page_summary={{responsesSummary.number}}">anterior</a></li>
+                    {% endif %}
+
+                    <li class="page-item disabled"><span class="page-link">Página {{ responses.number }} de {{ responses.paginator.num_pages }}</span></li>
+
+                    {% if responses.has_next %}
+                        <li class="page-item"><a class="page-link" href="?page_responses={{ responses.next_page_number }}&page_summary={{responsesSummary.number}}">siguiente</a></li>
+                        <li class="page-item"><a class="page-link" href="?page_responses={{ responses.paginator.num_pages }}&page_summary={{responsesSummary.number}}">última &raquo;</a></li>
+                    {% endif %}
+                </ul>
+            </nav>
+            <div class="d-flex flex-wrap gap-2">
+                <a href="{% url 'formularios:export_csv' form.code  %}" class="btn btn-success">Descargar CSV</a>
+            </div>
+            {% else %}
+            <h1 class="response-title h4 mb-0">0 respuestas</h1>
+            {% endif %}
+        </div>
+        <div class="question-box card card-outline card-primary p-3 p-md-4 mb-4 p-4">
+            <h1 class="response-title h4 mb-3">Resumen de preguntas (Total: {{form.questions.count}}):</h1>
+            {% for r in responsesSummary %}
+            <div class="response-summary border rounded-3 p-3 mb-3 bg-light-subtle">
+                <h3 class="response-summary-title h5 mb-3 text-primary">{{r.question.question}} ({{r.total_answers}} respuestas)</h3>
+                {% if r.answers|count > 0 or filteredResponsesSummary|get_property:r.question.question|count > 0 %}
+                    {% if r.question.question_type == 'short' or r.question.question_type == 'paragraph' %}
+                        <ul class="list-group list-group-flush">
+                        {% for i in r.answers %}
+                            <li class="list-group-item px-0">{{i.answer}}</li>
+                        {% endfor %}
+                        {% if r.total_answers > 10 %}
+                            <li class="list-group-item px-0 text-body-secondary small text-danger"><i>Mostrando las últimas 10 respuestas de un total de {{r.total_answers}}. Para ver todas, descargue el reporte.</i></li>
+                        {% endif %}
+                        </ul>
+                    {% else %}
+                        {% with distribution=filteredResponsesSummary|get_property:r.question.question %}{% for label, amount in distribution.items %}
+                            <div class="mb-3">
+                                <div class="d-flex justify-content-between gap-3 small mb-1"><span class="text-break">{{ label }}</span><span class="text-nowrap">{{ amount }} ({% widthratio amount r.total_answers 100 %}%)</span></div>
+                                <div class="progress" role="progressbar" aria-label="{{ label }}" aria-valuenow="{% widthratio amount r.total_answers 100 %}" aria-valuemin="0" aria-valuemax="100"><div class="progress-bar" style="width:{% widthratio amount r.total_answers 100 %}%"></div></div>
+                            </div>
+                        {% empty %}<p class="text-body-secondary mb-0">Sin respuestas</p>{% endfor %}{% endwith %}
+
+                    {% endif %}
+                {% else %}
+                <p class="text-body-secondary mb-0"><i>Sin respuestas</i></p>
+                {% endif %}
+            </div>
+            {% endfor %}
+            <nav aria-label="Pagination for questions summary" class="mb-3">
+                <ul class="pagination pagination-sm mb-0">
+                    {% if responsesSummary.has_previous %}
+                        <li class="page-item"><a class="page-link" href="?page_summary=1&page_responses={{responses.number}}">&laquo; primera</a></li>
+                        <li class="page-item"><a class="page-link" href="?page_summary={{ responsesSummary.previous_page_number }}&page_responses={{responses.number}}">anterior</a></li>
+                    {% endif %}
+
+                    <li class="page-item disabled"><span class="page-link">Página {{ responsesSummary.number }} de {{ responsesSummary.paginator.num_pages }}</span></li>
+
+                    {% if responsesSummary.has_next %}
+                        <li class="page-item"><a class="page-link" href="?page_summary={{ responsesSummary.next_page_number }}&page_responses={{responses.number}}">siguiente</a></li>
+                        <li class="page-item"><a class="page-link" href="?page_summary={{ responsesSummary.paginator.num_pages }}&page_responses={{responses.number}}">última &raquo;</a></li>
+                    {% endif %}
+                </ul>
+            </nav>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <button class="btn btn-primary" id="btn-test-responses" data-bs-toggle="modal" data-bs-target="#modal-test-responses">Registrar respuestas de prueba</button>
+            <button class="btn btn-danger" id="delete-responses">Eliminar todas las respuestas</button>
+        </div>
+
+    <div class="modal fade" id="modal-test-responses" tabindex="-1" aria-labelledby="test-responses-title" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+            <div class="modal-header"><h2 class="modal-title fs-5" id="test-responses-title">Respuestas de prueba</h2><button type="button" class="btn-close" id="close-test-responses" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+            <form id="form-test-responses" method="POST" action="{% url 'formularios:generate_test_responses' form.code %}">
+                {% csrf_token %}<div class="modal-body"><p class="text-body-secondary">Genera respuestas identificadas como prueba.</p><label for="input-count-test" class="form-label">Cantidad de respuestas</label><input type="number" name="count" id="input-count-test" class="form-control" value="10" min="1" max="500" required></div>
+                <div class="modal-footer"><button type="button" class="btn btn-secondary" id="cancel-test-responses" data-bs-dismiss="modal">Cancelar</button><button type="submit" class="btn btn-primary">Generar respuestas</button></div>
+            </form>
+        </div></div>
+    </div>
+    {% include 'index/components/theme_modal.html' %}
+    {% include 'index/components/modal_settings.html' %}
+</div>
+</div>
+
+</div>
+{% endblock %}

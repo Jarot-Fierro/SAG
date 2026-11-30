@@ -104,7 +104,9 @@ INSTALLED_APPS = [
     # SOLICITUD CODIGO
     'solicitud_codigo.apps.SolicitudCodigoConfig',
     # INVENTARIO TIC
-    'inventario_tic.apps.InventarioTicConfig'
+    'inventario_tic.apps.InventarioTicConfig',
+    'formularios.apps.FormulariosConfig',
+    # 'convenios_aps.apps.ConveniosApsConfig'
 ]
 
 X_FRAME_OPTIONS = os.getenv('X_FRAME_OPTIONS', 'ALLOWALL')

@@ -1,0 +1,9 @@
+{% extends 'index/emails/layout.html' %}
+{% block body %}
+<table role="presentation" style="width:100%;max-width:600px;margin:auto;background:#fff;border:1px solid #dee2e6;border-radius:6px"><tr><td style="padding:28px">
+<p style="color:#495057">Servicio de Salud Arauco</p><h1 style="font-size:22px">Token de acceso</h1>
+<p>Formulario: <strong>{{ form.title }}</strong></p><p>Copia este token en el campo de acceso de la encuesta:</p>
+<p style="padding:16px;background:#e7f1ff;overflow-wrap:anywhere;word-break:break-all;font-family:monospace;font-size:18px">{{ token }}</p>
+<p>Este token expira en 2 horas. Si no solicitaste este correo, puedes ignorarlo.</p>
+</td></tr></table>
+{% endblock %}

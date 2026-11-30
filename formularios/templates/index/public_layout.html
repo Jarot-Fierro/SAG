@@ -1,0 +1,27 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es" data-bs-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Encuestas | Servicio de Salud Arauco{% endblock %}</title>
+    <link rel="icon" href="{% static 'core/media/logo.ico' %}">
+    <link rel="stylesheet" href="{% static 'core/css/adminlte.css' %}">
+    {% include 'index/components/module_head.html' %}
+    {% block script %}{% endblock %}
+</head>
+<body class="formularios-public">
+    <header class="formularios-public-header border-bottom shadow-sm">
+        <div class="container-fluid d-flex align-items-center gap-3 py-3 px-4">
+            <img src="{% static 'core/media/logo_ssa.png' %}" alt="Servicio de Salud Arauco" width="48" height="48" class="object-fit-contain">
+            <div><strong>Servicio de Salud Arauco</strong><div class="small text-secondary">Formularios y encuestas</div></div>
+        </div>
+    </header>
+    <main class="formularios-module py-4">
+        {% block body %}{% endblock %}
+    </main>
+    {% include 'core/components/footer.html' %}
+    <script src="{% static 'lib/bootstrap.bundle.js' %}"></script>
+    {% include 'index/components/module_scripts.html' %}
+</body>
+</html>

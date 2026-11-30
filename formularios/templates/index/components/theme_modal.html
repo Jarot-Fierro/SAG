@@ -1,0 +1,13 @@
+<div class="modal fade" id="customize-theme" tabindex="-1" aria-labelledby="theme-title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+        <div class="modal-header"><h2 class="modal-title fs-5" id="theme-title">Apariencia de la encuesta</h2><button type="button" class="btn-close" id="close-customize-theme" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+        <div class="modal-body">
+            <p class="text-body-secondary">Los colores se aplican al área de la encuesta. La navegación mantiene el estilo institucional.</p>
+            <div class="row g-3">
+                <div class="col-6"><label for="input-bg-color" class="form-label">Color de fondo</label><input type="color" class="form-control form-control-color" id="input-bg-color" value="{{ form.background_color }}"></div>
+                <div class="col-6"><label for="input-text-color" class="form-label">Color de texto</label><input type="color" class="form-control form-control-color" id="input-text-color" value="{{ form.text_color }}"></div>
+            </div>
+        </div>
+        <div class="modal-footer"><span class="small text-body-secondary me-auto">Los cambios se guardan automáticamente.</span><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button></div>
+    </div></div>
+</div>

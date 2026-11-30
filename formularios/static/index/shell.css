@@ -1,0 +1,27 @@
+/* Module-specific layout only. Components and colors come from AdminLTE 4 / Bootstrap 5. */
+.formularios-module { display: flow-root; flex: 1 1 auto; min-width: 0; padding-bottom: 1.5rem; }
+.formularios-module .input-form-title { min-width: 0; }
+.formularios-module .question { min-width: 0; }
+.formularios-module .choice .form-check-input { flex-shrink: 0; }
+.formularios-module .form-control-color { width: 100%; }
+.formularios-module .pie-chart { max-width: 32rem; margin-inline: auto; }
+.formularios-module textarea { min-height: 6rem; }
+.formularios-module .formularios-survey { max-width: 56rem; }
+.formularios-public { display: flex; flex-direction: column; min-height: 100vh; background: var(--bs-tertiary-bg); }
+.formularios-public > .app-footer { margin: 0; }
+.formularios-public-header { background: var(--bs-body-bg); color: var(--bs-body-color); }
+.formularios-module .modal { color: var(--bs-body-color); }
+
+.app-header.navbar, .app-sidebar.bg-body-green, .app-sidebar .sidebar-brand {
+    background: var(--modulo-color);
+    color: var(--modulo-texto-color);
+}
+.app-header.navbar .nav-link, .app-header.navbar .navbar-toggler,
+.app-sidebar .nav-link, .app-sidebar .nav-header, .app-sidebar .brand-link {
+    color: var(--modulo-texto-color);
+}
+.app-sidebar .nav-link:hover, .app-sidebar .nav-link.active { background: rgb(255 255 255 / 15%); }
+.formularios-module .card-primary.card-outline { border-top-color: var(--modulo-color, #006fb3); }
+.app-sidebar .sidebar-wrapper { overflow-y: auto; }
+.bi { display: inline-block; width: 1em; height: 1em; vertical-align: -.125em; }
+.bi > svg { display: block; width: 100%; height: 100%; }
