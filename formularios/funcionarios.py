@@ -82,6 +82,56 @@ MAX_ROWS = 2000
 MAX_FILE_BYTES = 2 * 1024 * 1024
 
 
+def funcionario_import_guide():
+    """Describe the actual import form, including current establishment IDs."""
+    form = FuncionarioForm()
+    establecimientos = list(form.fields['establecimiento'].queryset.order_by('nombre', 'pk')
+                            .values('id', 'nombre', 'alias'))
+    first = establecimientos[0] if establecimientos else None
+    examples = {
+        'rut': '12345678', 'dv': '5', 'nombre_funcionario': 'Persona de ejemplo',
+        'correo': 'persona@example.org', 'descripcion_planta': 'Profesionales',
+        'descripcion_calidad_juridica': 'Titular', 'genero': 'O',
+        'descripcion_isapre': 'Fonasa', 'descripcion': 'Ejemplo de carga',
+        'ley': '18.834', 'numero_horas': '44',
+        'descripcion_establecimiento': first['nombre'] if first else 'Hospital de ejemplo',
+        'establecimiento': str(first['id']) if first else '',
+        'fecha_nacimiento': '1990-05-20', 'fecha_inicio_contrato': '2026-01-15',
+        'fecha_termino_contrato': '', 'fecha_alejamiento': '',
+        'transitorio': 'N', 'activo': '1',
+    }
+    columns = []
+    for name in IMPORT_FIELDS:
+        field = form.fields[name]
+        choices = []
+        if name == 'establecimiento':
+            description = 'ID numérico de un establecimiento de la tabla de referencia. No escribas su nombre en esta columna.'
+        elif isinstance(field, forms.ChoiceField):
+            choices = [(str(value), label) for value, label in field.choices if str(value)]
+            description = 'Usa uno de los códigos indicados.'
+        elif isinstance(field, forms.DateField):
+            description = 'Fecha AAAA-MM-DD o DD/MM/AAAA. En Excel también puedes usar una celda de fecha.'
+        elif name == 'rut':
+            description = 'Cuerpo del RUT, sin guion ni dígito verificador. Se recomienda formato de celda Texto.'
+        elif name == 'dv':
+            description = 'Dígito verificador válido para el RUT: 0 a 9 o K.'
+        elif name == 'correo':
+            description = 'Dirección de correo válida. Aunque es opcional en la carga, se necesita para validar identidad y recibir tokens.'
+        elif isinstance(field, forms.IntegerField):
+            description = 'Número entero.'
+        else:
+            description = 'Texto libre; no corresponde a un ID.'
+        if name == 'activo':
+            description = 'Por defecto 1 en registros nuevos. También acepta true/false, sí/no o si/no.'
+        columns.append({
+            'name': name, 'label': field.label,
+            'required': field.required and name != 'activo',
+            'example': examples[name], 'description': description, 'choices': choices,
+            'max_length': getattr(field, 'max_length', None),
+        })
+    return {'import_columns': columns, 'import_establecimientos': establecimientos}
+
+
 def _cell_text(value):
     if isinstance(value, datetime):
         value = value.date()

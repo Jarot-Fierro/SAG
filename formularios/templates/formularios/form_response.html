@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+
+{% block title %}Respuesta registrada | Formularios{% endblock %}
+{% block content %}
+    <div class="formularios-module app-content">
+        <div class="container formularios-survey">
+            <span id="bg-color" hidden>{{ form.background_color }}</span>
+            <span id="text-color" hidden>{{ form.text_color }}</span>
+            <div class="card card-outline card-success">
+                <div class="card-body p-4">
+                    <p class="text-success"><i class="bi bi-check-circle-fill me-1" aria-hidden="true"></i>Respuesta
+                        registrada</p>
+                    <h1 class="h3 txtClr">{{ form.title }}</h1>
+                    <p class="txtClr mt-3">{{ form.confirmation_message }}</p>
+                    <p class="text-body-secondary mb-0">Puedes cerrar esta ventana.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+
+{% block scripts %}
+    {% include 'formularios/components/module_scripts.html' %}
+{% endblock %}

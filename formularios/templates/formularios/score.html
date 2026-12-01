@@ -1,0 +1,106 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% comment %}
+{% block styles %}
+    {% include 'formularios/components/module_head.html' %}
+{% endblock %}
+{% endcomment %}
+{% block sidebar %}
+    {% include 'formularios/components/sidebar.html' %}
+{% endblock %}
+{% block title %}{{ form.title }} ~ Formulario{% endblock %}
+{% block scripts %}
+    {% include 'formularios/components/module_scripts.html' %}
+
+    <script src="{% static 'formularios/score.js' %}" defer></script>
+{% endblock %}
+{% block content %}
+<div class="formularios-module app-content">
+    <div class="container-fluid py-3">
+        {% include 'formularios/components/navbar.html' with section='score' %}
+        <div class="container-fluid px-0">
+            <span id="bg-color" style="display: none;">{{ form.background_color }}</span>
+            <span id="text-color" style="display: none;">{{ form.text_color }}</span>
+            <div class="question-box card card-outline card-primary p-4 mb-4" id="form-head">
+                <div class="form-title-box mb-3">
+                    <h1 class="form-title txt-clr display-6 fw-bold">{{ form.title }}</h1>
+                </div>
+                <p class="form-description textarea-adjust txt-clr">{{ form.description|linebreaksbr }}</p>
+                {% if form.collect_email %}
+                    <div class="collect-email txt-clr">
+                        <h3 class="question-title">Correo electrónico <span class="require-star text-danger">*</span></h3>
+                        <input type="text" autoComplete="off" aria-label="Correo electrónico" disabled dir="auto"
+                               class="require-email-edit txtColor form-control"
+                               placeholder="Correo electrónico"/>
+                        <p class="collect-email-desc">Este formulario recopila correos electrónicos. <button type="button" class="btn btn-link p-0 open-setting" data-bs-toggle="modal" data-bs-target="#setting">Cambiar configuración</button>
+                        </p>
+                    </div>
+                {% endif %}
+            </div>
+            {% for question in form.questions.all %}
+                <div class="question-box question card card-outline card-primary p-4 mb-4"
+                     data-id="{{ question.id }}">
+                    <h2 class="question-title-score h5 mb-3">{{ question.question }}</h2>
+                    <div class="question-score d-flex align-items-center gap-2">
+                        <input type="number" data-id="{{ question.id }}" id="score-{{ question.id }}" min="0" class="input-score form-control"
+                               value="{{ question.score }}">
+                        <label for="score-{{ question.id }}" class="mb-0">Puntos</label>
+                    </div>
+                    <div class="answer-key my-3">
+                        <p class="answer-key-title">Clave de Respuesta:</p>
+                        {% if question.question_type == "short" %}
+                            <input type="text" class="short-answer form-control" data-id="{{ question.id }}"
+                                   data-question-type="{{ question.question_type }}" answer-key
+                                   value="{{ question.answer_key }}">
+                        {% elif question.question_type == "paragraph" %}
+                            <textarea class="long-answer textarea-adjust form-control"
+                                      data-question-type="{{ question.question_type }}" answer-key
+                                      data-id="{{ question.id }}">{{ question.answer_key }}
+                    </textarea>
+                        {% elif question.question_type == "multiple choice" %}
+                            {% for i in question.choices.all %}
+                                <div class="form-group form-check mb-2">
+                                    <input type="radio" class="form-check-input" name="{{ question.id }}-answer"
+                                           id="choice-{{ i.id }}"
+                                           data-id="{{ question.id }}" value="{{ i.id }}" answer-key
+                                           data-question-type="{{ question.question_type }}" {% if i.is_answer %}
+                                           checked
+                                    {% endif %}>
+                                    <label for="choice-{{ i.id }}" class="form-check-label">{{ i.choice }}</label>
+                                </div>
+                            {% endfor %}
+                        {% elif question.question_type == "checkbox" %}
+                            {% for i in question.choices.all %}
+                                <div class="form-group form-check mb-2">
+                                    <input type="checkbox" class="form-check-input" name="{{ question.id }}-answer"
+                                           id="choice-{{ i.id }}"
+                                           data-id="{{ question.id }}" value="{{ i.id }}"
+                                           data-question-type="{{ question.question_type }}" answer-key
+                                            {% if i.is_answer %} checked
+                                            {% endif %}>
+                                    <label for="choice-{{ i.id }}" class="form-check-label">{{ i.choice }}</label>
+                                </div>
+                            {% endfor %}
+                        {% endif %}
+                    </div>
+                    <div class="feedback mt-3">
+                        <p class="feedback-title">Retroalimentación:</p>
+                        {% if question.feedback != None %}
+                            <textarea class="long-answer textarea-adjust form-control" data-id="{{ question.id }}"
+                                      name="feedback">{{ question.feedback }}</textarea>
+                        {% else %}
+                            <textarea class="long-answer textarea-adjust form-control" data-id="{{ question.id }}"
+                                      name="feedback"></textarea>
+                        {% endif %}
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+
+        {% include 'formularios/components/theme_modal.html' %}
+    {% include 'formularios/components/modal_settings.html' %}
+    </div>
+
+</div>
+{% endblock %}

@@ -1,0 +1,139 @@
+{% extends 'base.html' %}
+
+{% block sidebar %}
+    {% include 'formularios/components/sidebar.html' %}
+{% endblock %}
+
+{% block title %}Carga masiva de funcionarios{% endblock %}
+{% block content %}
+    <div class="formularios-module app-content">
+        <div class="container-fluid pb-4">
+            {% if error %}
+                <div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
+            <form method="post" enctype="multipart/form-data" class="card">
+                {% csrf_token %}
+                <div class="card-body">
+                    <div class="d-flex flex-wrap gap-2 mb-3">
+                        <a class="btn btn-outline-secondary"
+                           href="{% url 'formularios:funcionarios_template' %}?format=xlsx">Descargar plantilla
+                            Excel</a>
+                        <a class="btn btn-outline-secondary" href="{% url 'formularios:funcionarios_template' %}">Descargar
+                            plantilla CSV</a>
+                    </div>
+                    <label class="form-label" for="funcionarios-archivo">Archivo Excel o CSV</label>
+                    <input class="form-control" type="file" id="funcionarios-archivo" name="archivo" accept=".xlsx,.csv"
+                           aria-describedby="funcionarios-archivo-ayuda" required>
+                    <div class="form-text" id="funcionarios-archivo-ayuda">
+                        Hasta {{ max_rows }} filas y 2 MB. Usa la primera hoja de Excel o un CSV UTF-8.
+                        Separa el cuerpo del RUT y el dígito verificador en las columnas <code>rut</code> y
+                        <code>dv</code>.
+                        Usa M, F u O para género, S o N para transitorio y 1 o 0 para activo.
+                        Usa el ID para el establecimiento y fechas en formato AAAA-MM-DD o DD/MM/AAAA.
+                        Las celdas opcionales vacías conservan el dato actual en las actualizaciones.
+                    </div>
+                </div>
+                <div class="card-footer">
+                    <button class="btn btn-primary" name="action" value="preview">Revisar archivo</button>
+                </div>
+            </form>
+            <section class="card card-outline card-info" aria-labelledby="excel-ejemplo-titulo">
+                <div class="card-header"><h2 class="card-title" id="excel-ejemplo-titulo">Así debe verse tu Excel</h2></div>
+                <div class="card-body">
+                    <p class="mb-2">La primera fila contiene los encabezados y cada fila siguiente representa un funcionario. Este ejemplo es ficticio; reemplaza los datos antes de cargar tu archivo.</p>
+                    <p class="small text-body-secondary mb-0" id="excel-ejemplo-ayuda">Los encabezados son los mismos de la plantilla descargable. Desplázate horizontalmente para ver las {{ import_columns|length }} columnas. «Vacío» indica una celda que debes dejar en blanco, no escribir esa palabra.</p>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered align-middle text-nowrap mb-0" aria-describedby="excel-ejemplo-ayuda">
+                        <caption class="visually-hidden">Ejemplo de encabezados y una fila de datos para importar funcionarios</caption>
+                        <thead class="table-light"><tr>{% for column in import_columns %}<th scope="col"><code>{{ column.name }}</code></th>{% endfor %}</tr></thead>
+                        <tbody><tr>{% for column in import_columns %}<td>{% if column.example %}{{ column.example }}{% else %}<span class="text-body-secondary fst-italic">Vacío</span>{% endif %}</td>{% endfor %}</tr></tbody>
+                    </table>
+                </div>
+                <div class="card-footer small">El ID del ejemplo corresponde al primer establecimiento de la referencia. <code>descripcion_establecimiento</code> es texto; <code>establecimiento</code> es el ID numérico. Si no existen establecimientos, esa columna puede quedar vacía.</div>
+            </section>
+
+            <div class="row g-3 mb-3">
+                <div class="col-12 col-xl-7">
+                    <details class="card mb-0">
+                        <summary class="card-header fw-semibold">Columnas, campos obligatorios y valores permitidos</summary>
+                        <div class="card-body small">
+                            <p class="mb-2">La indicación «Obligatorio» corresponde a registros nuevos. Para actualizar, el RUT identifica la ficha; las columnas omitidas y las celdas opcionales vacías conservan el valor actual.</p>
+                            <p class="mb-0">No uses IDs para género, transitorio, planta, calidad jurídica o ley. Para género y transitorio usa sus códigos; los demás son texto libre.</p>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-sm align-middle mb-0">
+                                <thead><tr><th scope="col">Columna</th><th scope="col">Requisito</th><th scope="col">Formato / opciones</th></tr></thead>
+                                <tbody>{% for column in import_columns %}<tr>
+                                    <th scope="row"><code>{{ column.name }}</code><div class="small fw-normal text-body-secondary">{{ column.label }}</div></th>
+                                    <td>{% if column.required %}<span class="badge text-bg-primary">Obligatorio</span>{% else %}<span class="text-body-secondary">Opcional</span>{% endif %}</td>
+                                    <td class="small">{{ column.description }}{% if column.choices %}<ul class="mb-0 mt-1 ps-3">{% for code, label in column.choices %}<li><code>{{ code }}</code> — {{ label }}</li>{% endfor %}</ul>{% endif %}{% if column.max_length %}<div class="text-body-secondary">Máximo {{ column.max_length }} caracteres.</div>{% endif %}</td>
+                                </tr>{% endfor %}</tbody>
+                            </table>
+                        </div>
+                    </details>
+                </div>
+                <div class="col-12 col-xl-5">
+                    <section class="card mb-0" aria-labelledby="establecimientos-referencia-titulo">
+                        <div class="card-header"><h2 class="card-title" id="establecimientos-referencia-titulo">IDs de establecimientos disponibles</h2></div>
+                        <div class="card-body small"><p class="mb-0">En la columna <code>establecimiento</code>, escribe exactamente el número de la primera columna de esta tabla. Son los IDs actuales del sistema.</p></div>
+                        <div class="table-responsive" style="max-height: 24rem; overflow-y: auto;">
+                            <table class="table table-sm table-striped align-middle mb-0">
+                                <thead><tr><th scope="col">ID</th><th scope="col">Establecimiento</th><th scope="col">Alias</th></tr></thead>
+                                <tbody>{% for establecimiento in import_establecimientos %}<tr><th scope="row">{{ establecimiento.id }}</th><td>{{ establecimiento.nombre }}</td><td>{{ establecimiento.alias|default:"—" }}</td></tr>{% empty %}<tr><td colspan="3" class="text-body-secondary">No hay establecimientos registrados. Deja esta columna vacía o solicita su creación al administrador.</td></tr>{% endfor %}</tbody>
+                            </table>
+                        </div>
+                    </section>
+                </div>
+            </div>
+            {% if preview %}
+                <section class="card">
+                    <div class="card-body">
+                        <h3 class="h5">Vista previa</h3>
+                        <p class="mb-0">Altas: {{ counts.new }} · Actualizaciones: {{ counts.update }} · Sin
+                            cambios: {{ counts.same }} · Errores: {{ counts.error }}</p>
+                        {% if counts.error %}
+                            <p class="text-danger mb-0">Corrige las filas con errores y vuelve a cargar el archivo para
+                                continuar.</p>{% endif %}
+                    </div>
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead>
+                            <tr>
+                                <th scope="col">Fila</th>
+                                <th scope="col">RUT</th>
+                                <th scope="col">Nombre</th>
+                                <th scope="col">Resultado</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            {% for row in preview %}
+                                <tr>
+                                    <td>{{ row.line }}</td>
+                                    <td>{{ row.rut }}</td>
+                                    <td>{{ row.name|default:"—" }}</td>
+                                    <td>
+                                        {% if row.status == 'new' %}Crear
+                                        {% elif row.status == 'update' %}Actualizar
+                                        {% elif row.status == 'same' %}Sin cambios
+                                        {% else %}<span class="text-danger">{{ row.error }}</span>{% endif %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% if token %}
+                        <form method="post" class="card-footer">
+                            {% csrf_token %}
+                            <input type="hidden" name="token" value="{{ token }}">
+                            <button class="btn btn-success" name="action" value="confirm">Confirmar carga</button>
+                        </form>
+                    {% endif %}
+                </section>
+            {% endif %}
+        </div>
+    </div>
+{% endblock %}
+{% block scripts %}
+    {% include 'formularios/components/module_scripts.html' %}
+{% endblock %}

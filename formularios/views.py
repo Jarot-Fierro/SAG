@@ -8,13 +8,11 @@ import re
 from django.contrib.auth.decorators import login_required, permission_required
 from django.conf import settings
 from django.core.paginator import Paginator
-from django.core.mail import EmailMultiAlternatives
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
 from django.db import IntegrityError, models, transaction
 from django.http import HttpResponse, HttpResponseRedirect, JsonResponse
 from django.shortcuts import get_object_or_404, render, redirect
-from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
@@ -23,10 +21,11 @@ import secrets
 import hashlib
 
 from core.models import Establecimiento
+from .email_service import send_form_email
 from .models import Choices, Questions, Answer, Form, Responses, Funcionario, FormToken
 from .funcionarios import (
     FuncionarioForm, IMPORT_FIELDS, MAX_ROWS, inspect_funcionarios, normalizar_rut,
-    read_funcionarios,
+    read_funcionarios, funcionario_import_guide,
 )
 from .rut import _validate_rut
 from django.contrib import messages
@@ -43,7 +42,7 @@ FUNCIONARIO_IMPORT_SESSION_KEY = "formularios_funcionarios_import"
 @require_http_methods(["GET", "HEAD", "POST"])
 def funcionarios_list(request):
     if request.method != "POST":
-        return render(request, "index/funcionarios_list.html")
+        return render(request, "formularios/funcionarios_list.html")
     if request.POST.get("action") != "search":
         return JsonResponse({"error": "Acción no válida."}, status=400)
 
@@ -132,7 +131,7 @@ def _funcionario_form(request, pk=None):
     else:
         instance = get_object_or_404(Funcionario, pk=pk) if pk else None
         form = FuncionarioForm(instance=instance)
-    return render(request, "index/funcionario_form.html", {"form": form, "editing": pk is not None})
+    return render(request, "formularios/funcionario_form.html", {"form": form, "editing": pk is not None})
 
 
 @login_required(login_url="usuarios:login")
@@ -161,9 +160,9 @@ def funcionarios_template(request):
 @permission_required(FUNCIONARIO_IMPORT_PERMISSIONS, raise_exception=True)
 @require_http_methods(["GET", "POST"])
 def funcionarios_import(request):
-    context = {"max_rows": MAX_ROWS}
+    context = {"max_rows": MAX_ROWS, **funcionario_import_guide()}
     if request.method == "GET":
-        return render(request, "index/funcionarios_import.html", context)
+        return render(request, "formularios/funcionarios_import.html", context)
 
     confirming = request.POST.get("action") == "confirm"
     draft = request.session.get(FUNCIONARIO_IMPORT_SESSION_KEY)
@@ -209,7 +208,7 @@ def funcionarios_import(request):
     except IntegrityError:
         request.session.pop(FUNCIONARIO_IMPORT_SESSION_KEY, None)
         context["error"] = "El lote no se guardó porque los datos cambiaron. Vuelve a cargar el archivo."
-    return render(request, "index/funcionarios_import.html", context)
+    return render(request, "formularios/funcionarios_import.html", context)
 
 
 # Create your views here.
@@ -255,7 +254,7 @@ def index(request):
         forms = Form.objects.all()
     else:
         forms = Form.objects.filter(creator=request.user)
-    return render(request, "index/index.html", {
+    return render(request, "formularios/index.html", {
         "forms": forms
     })
 
@@ -291,7 +290,7 @@ def view_forms_visits(request):
         id__in=responded_form_ids
     ).order_by("title")
 
-    return render(request, "index/view_forms_visits.html", {
+    return render(request, "formularios/view_forms_visits.html", {
         "responded_forms": responded_forms,
         "available_forms": available_forms,
     })
@@ -318,7 +317,7 @@ def view_visit_response(request, code):
     if not response_info:
         return HttpResponseRedirect(reverse("formularios:already_voted", args=[code]))
 
-    return render(request, "index/view_visit_response.html", {
+    return render(request, "formularios/view_visit_response.html", {
         "form": form_info,
         "response": response_info,
         "visit_user": request.user,
@@ -339,7 +338,8 @@ def create_form(request):
         question.save()
         question.choices.add(choices)
         question.save()
-        form = Form(code=code, title=title, creator=request.user)
+        form = Form(code=code, title=title, creator=request.user, background_color="#f6f0ff",
+                    collect_email=True, collect_rut=True, collect_token=True, edit_after_submit=False)
         form.save()
         form.questions.add(question)
         form.save()
@@ -357,7 +357,7 @@ def edit_form(request, code):
     # Checking if form creator is user
     if not _can_manage_form(request.user, formInfo):
         return HttpResponseRedirect(reverse("formularios:403"))
-    return render(request, "index/form.html", {
+    return render(request, "formularios/form.html", {
         "code": code,
         "form": formInfo,
         "establecimientos": Establecimiento.objects.all().order_by("nombre"),
@@ -682,7 +682,7 @@ def score(request, code):
     if not formInfo.is_quiz:
         return HttpResponseRedirect(reverse("formularios:edit_form", args=[code]))
     else:
-        return render(request, "index/score.html", {
+        return render(request, "formularios/score.html", {
             "establecimientos": Establecimiento.objects.all().order_by("nombre"),
             "form": formInfo
         })
@@ -789,49 +789,55 @@ def preview_form(request, code):
     if not _can_manage_form(request.user, form):
         return redirect("formularios:403")
 
-    return render(request, "index/view_form.html", {"form": form, "is_preview": True})
+    return render(request, "formularios/view_form.html", {"form": form, "is_preview": True})
 
 
+FORM_TOKEN_MAX_ATTEMPTS = 5
+FORM_TOKEN_RESEND_INTERVAL_SECONDS = 60
+
+
+def _requires_verified_token(form):
+    return form.collect_token or form.authenticated_responder
+
+
+def _clear_form_token_session(request, code):
+    for prefix in ('form_pending_token_', 'form_token_attempts_', 'form_verified_token_', 'form_token_'):
+        request.session.pop(f'{prefix}{code}', None)
+
+
+def _verified_form_token(request, form):
+    token_id = request.session.get(f'form_verified_token_{form.code}')
+    if not isinstance(token_id, int) or isinstance(token_id, bool):
+        return None
+    token = FormToken.objects.select_related('funcionario').filter(pk=token_id, form=form).first()
+    if not token or not token.is_valid() or not token.funcionario.activo:
+        request.session.pop(f'form_verified_token_{form.code}', None)
+        return None
+    return token
+
+
+def _token_access_redirect(request, form):
+    route = 'verify_form_token' if request.session.get(f'form_pending_token_{form.code}') else 'validate_form_identity'
+    return redirect('formularios:' + route, code=form.code)
+
+
+@never_cache
+@require_safe
 def view_form(request, code):
-    formInfo = Form.objects.filter(code=code)
-    # Checking if form exists
-    if formInfo.count() == 0:
-        return HttpResponseRedirect(reverse('formularios:404'))
-    else:
-        formInfo = formInfo[0]
-    
-    if not _is_public_form_for_visit(request.user, formInfo):
-        return HttpResponseRedirect(reverse("formularios:403"))
-    
-    # Recuperar token de la sesión si existe (independientemente de si es obligatorio o no)
-    token_str = request.session.get(f'form_token_{code}')
-    funcionario_validado = None
-    if token_str:
-        token_obj = FormToken.objects.filter(token=token_str, form=formInfo).first()
-        if token_obj and token_obj.is_valid():
-            funcionario_validado = token_obj.funcionario
-    
-    # Nuevo flujo de validación segura
-    if formInfo.authenticated_responder:
-        if not funcionario_validado:
-            messages.warning(request, "Su sesión de validación ha expirado o no ha validado su identidad.")
-            return HttpResponseRedirect(reverse("formularios:validate_form_identity", args=[code]))
-        
-        return render(request, "index/view_form.html", {
-            "form": formInfo,
-            "funcionario": funcionario_validado
-        })
-
-    # Flujo normal (si no requiere autenticación obligatoria)
-    context = {"form": formInfo}
-    if funcionario_validado:
-        context["funcionario"] = funcionario_validado
-
-    response = render(request, "index/view_form.html", context)
-    response["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
-    response["Pragma"] = "no-cache"
-    response["Expires"] = "0"
-    return response
+    form = Form.objects.filter(code=code).first()
+    if form is None:
+        return redirect('formularios:404')
+    if not _is_public_form_for_visit(request.user, form):
+        return redirect('formularios:403')
+    token = _verified_form_token(request, form)
+    if not token and (_requires_verified_token(form) or request.session.get(f'form_pending_token_{code}')):
+        return _token_access_redirect(request, form)
+    if token and Responses.objects.filter(response_to=form, responder=token.funcionario).exists():
+        _clear_form_token_session(request, code)
+        return redirect('formularios:already_voted', code=code)
+    return render(request, 'formularios/view_form.html', {
+        'form': form, 'funcionario': token.funcionario if token else None,
+    })
 
 
 def _send_token_email(request, form_info, funcionario, token):
@@ -845,20 +851,18 @@ def _send_token_email(request, form_info, funcionario, token):
         "request": request,
     }
     
-    html_content = render_to_string("index/emails/token_email.html", context)
-    subject = f"Token de acceso - {form_info.title}"
-    from_email = settings.DEFAULT_FROM_EMAIL
-    
-    email_message = EmailMultiAlternatives(
-        subject=subject,
+    return send_form_email(
+        request, form_info, recipient=funcionario.correo,
+        subject=f"Token de acceso - {form_info.title}",
         body=f"Tu token de acceso para el formulario {form_info.title} es: {token}",
-        from_email=from_email,
-        to=[funcionario.correo],
+        template_name="formularios/emails/token_email.html", context=context,
+        funcionario=funcionario,
     )
-    email_message.attach_alternative(html_content, "text/html")
-    email_message.send(fail_silently=True)
 
 
+
+@never_cache
+@require_http_methods(["GET", "POST"])
 def validate_form_identity(request, code):
     form_info = Form.objects.filter(code=code).first()
     if not form_info:
@@ -873,11 +877,11 @@ def validate_form_identity(request, code):
 
         if not rut or not email:
             messages.error(request, "Todos los campos son obligatorios.")
-            return render(request, "index/validate_form.html", {"form": form_info})
+            return render(request, "formularios/validate_form.html", {"form": form_info})
 
         if not _validate_rut(rut):
             messages.error(request, "El RUT ingresado no es válido (ej: 12.345.678-9).")
-            return render(request, "index/validate_form.html", {"form": form_info})
+            return render(request, "formularios/validate_form.html", {"form": form_info})
 
         # Normalizar RUT
         rut_parts = rut.split('-')
@@ -888,15 +892,23 @@ def validate_form_identity(request, code):
 
         if not funcionario:
             messages.error(request, "Funcionario no encontrado en la base de datos.")
-            return render(request, "index/validate_form.html", {"form": form_info})
+            return render(request, "formularios/validate_form.html", {"form": form_info})
 
         if not funcionario.activo:
             messages.error(request, "El funcionario no se encuentra activo.")
-            return render(request, "index/validate_form.html", {"form": form_info})
+            return render(request, "formularios/validate_form.html", {"form": form_info})
 
-        # Guardar/actualizar correo
-        funcionario.correo = email
-        funcionario.save()
+        # La validación no debe modificar el correo registrado del funcionario.
+        registered_email = (funcionario.correo or "").strip()
+        if not registered_email or email.casefold() != registered_email.casefold():
+            messages.error(request, "El RUT y el correo electrónico no coinciden con los datos registrados del funcionario. Verifica tus datos o contacta al administrador.")
+            return render(request, "formularios/validate_form.html", {"form": form_info})
+
+        try:
+            validate_email(email)
+        except ValidationError:
+            messages.error(request, "Ingresa un correo electrónico válido.")
+            return render(request, "formularios/validate_form.html", {"form": form_info})
 
         # Validar si ya votó
         # Verificamos directamente en Responses
@@ -907,7 +919,7 @@ def validate_form_identity(request, code):
         # Generar token
         token_str = secrets.token_hex(32)
         expiration = timezone.now() + timezone.timedelta(hours=2)
-        FormToken.objects.create(
+        token_obj = FormToken.objects.create(
             form=form_info,
             funcionario=funcionario,
             token=token_str,
@@ -915,13 +927,123 @@ def validate_form_identity(request, code):
             expiration_date=expiration
         )
 
-        _send_token_email(request, form_info, funcionario, token_str)
+        if not _send_token_email(request, form_info, funcionario, token_str):
+            token_obj.delete()
+            messages.error(request, "No fue posible enviar el correo con el token. Intenta nuevamente o contacta al administrador.")
+            return render(request, "formularios/validate_form.html", {"form": form_info}, status=503)
 
-        request.session[f'form_token_{code}'] = token_str
+        _clear_form_token_session(request, code)
+        request.session[f'form_pending_token_{code}'] = token_obj.pk
+        request.session[f'form_token_attempts_{code}'] = 0
+        messages.success(request, "Enviamos un token de acceso a tu correo electrónico. Revisa tu bandeja de entrada o correo no deseado e ingresa el token recibido para responder la encuesta.")
         
-        return HttpResponseRedirect(reverse("formularios:view_form", args=[code]))
+        return HttpResponseRedirect(reverse("formularios:verify_form_token", args=[code]))
 
-    return render(request, "index/validate_form.html", {"form": form_info})
+    return render(request, "formularios/validate_form.html", {"form": form_info})
+
+
+@never_cache
+@require_http_methods(['GET', 'POST'])
+def verify_form_token(request, code):
+    form = Form.objects.filter(code=code).first()
+    if form is None:
+        return redirect('formularios:404')
+    if not _is_public_form_for_visit(request.user, form):
+        return redirect('formularios:403')
+    if _verified_form_token(request, form):
+        return redirect('formularios:view_form', code=code)
+    pending_id = request.session.get(f'form_pending_token_{code}')
+    if not isinstance(pending_id, int) or isinstance(pending_id, bool):
+        return redirect('formularios:validate_form_identity', code=code)
+    token = FormToken.objects.select_related('funcionario').filter(pk=pending_id, form=form).first()
+    if not token or not token.is_valid() or not token.funcionario.activo:
+        _clear_form_token_session(request, code)
+        messages.error(request, 'El token expiró o ya no está disponible. Valida nuevamente tu RUT y correo para solicitar otro.')
+        return redirect('formularios:validate_form_identity', code=code)
+    if Responses.objects.filter(response_to=form, responder=token.funcionario).exists():
+        _clear_form_token_session(request, code)
+        return redirect('formularios:already_voted', code=code)
+    attempts = request.session.get(f'form_token_attempts_{code}', 0)
+    if not isinstance(attempts, int) or attempts < 0:
+        attempts = 0
+    if request.method == 'POST':
+        submitted = request.POST.get('token', '').strip()
+        matches = bool(submitted) and len(submitted) <= 64 and secrets.compare_digest(
+            submitted.encode('utf-8'), token.token.encode('utf-8'))
+        if matches and attempts < FORM_TOKEN_MAX_ATTEMPTS:
+            _clear_form_token_session(request, code)
+            request.session.cycle_key()
+            request.session[f'form_verified_token_{code}'] = token.pk
+            return redirect('formularios:view_form', code=code)
+        attempts += 1
+        request.session[f'form_token_attempts_{code}'] = attempts
+        if attempts >= FORM_TOKEN_MAX_ATTEMPTS:
+            FormToken.objects.filter(pk=token.pk, used=False).update(used=True)
+            _clear_form_token_session(request, code)
+            messages.error(request, 'Alcanzaste el máximo de cinco intentos. Valida nuevamente tu RUT y correo para solicitar otro token.')
+            return redirect('formularios:validate_form_identity', code=code)
+        messages.error(request, 'El token ingresado no es correcto. Revisa el código enviado a tu correo e inténtalo nuevamente.')
+    return render(request, 'formularios/verify_token.html', {
+        'form': form, 'attempts_remaining': FORM_TOKEN_MAX_ATTEMPTS - attempts,
+    })
+
+
+@never_cache
+@require_http_methods(['POST'])
+def resend_form_token(request, code):
+    form = Form.objects.filter(code=code).first()
+    if form is None:
+        return redirect('formularios:404')
+    if not _is_public_form_for_visit(request.user, form):
+        return redirect('formularios:403')
+    if _verified_form_token(request, form):
+        return redirect('formularios:view_form', code=code)
+    pending_id = request.session.get(f'form_pending_token_{code}')
+    if not isinstance(pending_id, int) or isinstance(pending_id, bool):
+        return redirect('formularios:validate_form_identity', code=code)
+
+    # Serialize repeated clicks so only one replacement is sent for this challenge.
+    with transaction.atomic():
+        previous = FormToken.objects.select_for_update().filter(pk=pending_id, form=form).first()
+        if previous is None:
+            _clear_form_token_session(request, code)
+            return redirect('formularios:validate_form_identity', code=code)
+        if previous.used:
+            # Another request may already have saved the replacement in this session.
+            return redirect('formularios:verify_form_token', code=code)
+        funcionario = Funcionario.objects.select_for_update().filter(pk=previous.funcionario_id, activo=True).first()
+        if funcionario is None:
+            _clear_form_token_session(request, code)
+            return redirect('formularios:validate_form_identity', code=code)
+        if Responses.objects.filter(response_to=form, responder=funcionario).exists():
+            _clear_form_token_session(request, code)
+            return redirect('formularios:already_voted', code=code)
+        try:
+            validate_email((funcionario.correo or '').strip())
+        except ValidationError:
+            _clear_form_token_session(request, code)
+            messages.error(request, 'No hay un correo válido registrado para este funcionario. Contacta al administrador.')
+            return redirect('formularios:validate_form_identity', code=code)
+        elapsed = (timezone.now() - previous.created_at).total_seconds()
+        remaining = max(0, FORM_TOKEN_RESEND_INTERVAL_SECONDS - int(elapsed))
+        if remaining:
+            messages.info(request, f'Espera {remaining} segundos antes de solicitar otro token.')
+            return redirect('formularios:verify_form_token', code=code)
+        new_value = secrets.token_hex(32)
+        replacement = FormToken.objects.create(form=form, funcionario=funcionario, token=new_value,
+            tokencopy=new_value, expiration_date=timezone.now() + timezone.timedelta(hours=2))
+        if not _send_token_email(request, form, funcionario, new_value):
+            replacement.delete()
+            messages.error(request, 'No fue posible reenviar el correo. El token anterior no fue reemplazado; puedes volver a intentar el envío.')
+            return redirect('formularios:verify_form_token', code=code)
+        previous.used = True
+        previous.save(update_fields=['used'])
+
+    _clear_form_token_session(request, code)
+    request.session[f'form_pending_token_{code}'] = replacement.pk
+    request.session[f'form_token_attempts_{code}'] = 0
+    messages.success(request, 'Enviamos un nuevo token al correo registrado. El anterior dejó de ser válido. Revisa tu bandeja de entrada o correo no deseado.')
+    return redirect('formularios:verify_form_token', code=code)
 
 
 def view_form_with_token(request, code):
@@ -962,7 +1084,7 @@ def _validate_form_submission_data(form_info, post_data):
             return None, None, None, "El RUT no es válido."
 
     question_ids = {str(question.id) for question in form_info.questions.all()}
-    allowed_post_keys = question_ids | {"csrfmiddlewaretoken", "email-address", "rut-address", "token-address"}
+    allowed_post_keys = question_ids | {"csrfmiddlewaretoken", "email-address", "rut-address"}
     invalid_post_keys = [key for key in post_data.keys() if key not in allowed_post_keys]
     if invalid_post_keys:
         return None, None, None, "Se recibieron preguntas inválidas."
@@ -1093,18 +1215,13 @@ def _send_submission_email(request, form_info, cleaned_answers, email_value, fun
     answers_for_email, _ = _build_answers_for_email(form_info, cleaned_answers)
     context = _build_submission_email_context(request, form_info, answers_for_email, recipient_email, funcionario)
 
-    html_content = render_to_string("index/emails/submission_confirmation.html", context)
-    subject = f"Confirmación de envío - {form_info.title}"
-    from_email = settings.DEFAULT_FROM_EMAIL
-
-    email_message = EmailMultiAlternatives(
-        subject=subject,
+    return send_form_email(
+        request, form_info, recipient=recipient_email,
+        subject=f"Confirmación de envío - {form_info.title}",
         body="Hemos recibido tu formulario. Revisa la versión HTML de este correo para ver el detalle de tus respuestas.",
-        from_email=from_email,
-        to=[recipient_email],
+        template_name="formularios/emails/submission_confirmation.html", context=context,
+        funcionario=funcionario,
     )
-    email_message.attach_alternative(html_content, "text/html")
-    email_message.send(fail_silently=True)
 
 
 @login_required(login_url="usuarios:login")
@@ -1139,9 +1256,10 @@ def preview_submission_confirmation(request):
         ]
 
     context = _build_submission_email_context(request, form_info, answers_for_email)
-    return render(request, "index/emails/submission_confirmation.html", context)
+    return render(request, "formularios/emails/submission_confirmation.html", context)
 
 
+@require_http_methods(["POST"])
 def submit_form(request, code):
     formInfo = Form.objects.filter(code=code).first()
     # Checking if form exists
@@ -1151,62 +1269,18 @@ def submit_form(request, code):
     if not _is_public_form_for_visit(request.user, formInfo):
         return HttpResponseRedirect(reverse("formularios:403"))
 
-    funcionario = None
-    token_obj = None
-
-    # Intentar obtener el token de la sesión siempre que sea posible
-    token_str = request.session.get(f'form_token_{code}')
-    if token_str:
-        token_obj = FormToken.objects.filter(token=token_str, form=formInfo).first()
-        if token_obj:
-            if token_obj.used:
-                return render(request, "index/message.html", {
-                    "title": "Token ya utilizado",
-                    "message": "Este token ya ha sido utilizado. No puede votar nuevamente.",
-                    "form": formInfo
-                }, status=403)
-            
-            if not token_obj.is_valid():
-                return render(request, "index/message.html", {
-                    "title": "Token expirado",
-                    "message": "El token de acceso ha expirado.",
-                    "form": formInfo
-                }, status=403)
-                
-            funcionario = token_obj.funcionario
-            
-            # Validar si ya existe una respuesta para este funcionario en este formulario
-            if Responses.objects.filter(response_to=formInfo, responder=funcionario).exists():
-                # Si ya votó, marcamos el token como usado por seguridad y bloqueamos
-                if not token_obj.used:
-                    token_obj.used = True
-                    token_obj.save()
-                return HttpResponseRedirect(reverse("formularios:already_voted", args=[code]))
-
-    # Validar si requiere autenticación obligatoria por token
-    if formInfo.authenticated_responder and not token_obj:
-        return render(request, "index/message.html", {
-            "title": "Autenticación requerida",
-            "message": "Debe validar su identidad para responder este formulario.",
-            "form": formInfo
-        }, status=403)
+    token_obj = _verified_form_token(request, formInfo)
+    if not token_obj and (_requires_verified_token(formInfo) or request.session.get(f'form_pending_token_{code}')):
+        return _token_access_redirect(request, formInfo)
+    funcionario = token_obj.funcionario if token_obj else None
+    if funcionario and Responses.objects.filter(response_to=formInfo, responder=funcionario).exists():
+        _clear_form_token_session(request, code)
+        return redirect('formularios:already_voted', code=code)
 
     if request.method == "POST":
         cleaned_answers, email_value, rut_value, validation_error = _validate_form_submission_data(formInfo, request.POST)
         if validation_error:
             return HttpResponse(validation_error, status=400)
-
-        token_pasted = request.POST.get("token-address", "").strip()
-        if formInfo.collect_token and not token_pasted:
-            return HttpResponse("El token de acceso es obligatorio.", status=400)
-
-        if funcionario and formInfo.collect_token:
-            if token_pasted != token_obj.token:
-                return render(request, "index/message.html", {
-                    "title": "Token inválido",
-                    "message": "El token de acceso ingresado no coincide con su sesión validada.",
-                    "form": formInfo
-                }, status=403)
 
         # RUT normalization and validation against Funcionario table (legacy flow or fallback)
         if not funcionario and formInfo.collect_rut and rut_value:
@@ -1217,26 +1291,15 @@ def submit_form(request, code):
                 
                 funcionario = Funcionario.objects.filter(rut=rut_body, dv=dv, activo=True).first()
                 
-                if formInfo.collect_token and funcionario:
-                    # Validar el token pegado para este funcionario
-                    token_val = FormToken.objects.filter(form=formInfo, funcionario=funcionario, token=token_pasted).first()
-                    if not token_val or not token_val.is_valid():
-                        return render(request, "index/message.html", {
-                            "title": "Token inválido o expirado",
-                            "message": "El token de acceso ingresado no es válido para este usuario o ya ha expirado.",
-                            "form": formInfo
-                        }, status=403)
-                    token_obj = token_val
-
                 if not funcionario:
-                    return render(request, "index/message.html", {
+                    return render(request, "formularios/message.html", {
                         "title": "Usuario no autorizado",
                         "message": "Usted no se encuentra autorizado para responder esta encuesta o su RUT no fue encontrado en nuestra plataforma.",
                         "form": formInfo
                     }, status=403)
 
                 if Responses.objects.filter(response_to=formInfo, responder=funcionario).exists():
-                    return render(request, "index/message.html", {
+                    return render(request, "formularios/message.html", {
                         "title": "Ya has votado",
                         "message": "Usted ya ha enviado una respuesta para esta encuesta. Solo se permite un envío por funcionario.",
                         "form": formInfo
@@ -1244,46 +1307,59 @@ def submit_form(request, code):
             except Exception as e:
                 return HttpResponse(f"Error al validar el funcionario: {str(e)}", status=400)
 
-        response_code = ''.join(random.choice(string.ascii_letters + string.digits) for x in range(20))
-        response_data = {
-            "response_code": response_code,
-            "response_to": formInfo,
-            "submitted_by": request.user if request.user.is_authenticated else None,
-            "responder_ip": get_client_ip(request)
-        }
+        with transaction.atomic():
+            if token_obj:
+                token_obj = FormToken.objects.select_for_update().filter(pk=token_obj.pk, form=formInfo).first()
+                if token_obj is None or not token_obj.is_valid():
+                    _clear_form_token_session(request, code)
+                    return redirect('formularios:validate_form_identity', code=code)
+            if funcionario:
+                funcionario = Funcionario.objects.select_for_update().filter(pk=funcionario.pk, activo=True).first()
+                if funcionario is None:
+                    _clear_form_token_session(request, code)
+                    return redirect('formularios:validate_form_identity', code=code)
+                if Responses.objects.filter(response_to=formInfo, responder=funcionario).exists():
+                    _clear_form_token_session(request, code)
+                    return redirect('formularios:already_voted', code=code)
+            response_code = ''.join(random.choice(string.ascii_letters + string.digits) for x in range(20))
+            response_data = {
+                "response_code": response_code,
+                "response_to": formInfo,
+                "submitted_by": request.user if request.user.is_authenticated else None,
+                "responder_ip": get_client_ip(request)
+            }
         
-        if funcionario:
-            response_data["responder"] = funcionario
-            response_data["responder_rut"] = f"{funcionario.rut}-{funcionario.dv}"
-            response_data["responder_email"] = funcionario.correo or email_value
-        else:
-            if formInfo.collect_email:
-                response_data["responder_email"] = email_value
-            if formInfo.collect_rut:
-                response_data["responder_rut"] = rut_value
+            if funcionario:
+                response_data["responder"] = funcionario
+                response_data["responder_rut"] = f"{funcionario.rut}-{funcionario.dv}"
+                response_data["responder_email"] = funcionario.correo or email_value
+            else:
+                if formInfo.collect_email:
+                    response_data["responder_email"] = email_value
+                if formInfo.collect_rut:
+                    response_data["responder_rut"] = rut_value
 
-        response = Responses.objects.create(**response_data)
+            response = Responses.objects.create(**response_data)
         
-        questions_by_id = {question.id: question for question in formInfo.questions.all()}
-        for question_id, question_answers in cleaned_answers.items():
-            question = questions_by_id.get(question_id)
-            if not question:
-                continue
-            for answer_value in question_answers:
-                answer = Answer.objects.create(answer=answer_value, answer_to=question)
-                response.response.add(answer)
+            questions_by_id = {question.id: question for question in formInfo.questions.all()}
+            for question_id, question_answers in cleaned_answers.items():
+                question = questions_by_id.get(question_id)
+                if not question:
+                    continue
+                for answer_value in question_answers:
+                    answer = Answer.objects.create(answer=answer_value, answer_to=question)
+                    response.response.add(answer)
 
-        # Marcar token como usado y limpiar sesión
-        if token_obj:
-            token_obj.used = True
-            token_obj.save()
-            if f'form_token_{code}' in request.session:
-                del request.session[f'form_token_{code}']
+            # Marcar token como usado y limpiar sesión
+            if token_obj:
+                token_obj.used = True
+                token_obj.save()
+                _clear_form_token_session(request, code)
 
         # Enviar correo de confirmación si la operación fue exitosa
         _send_submission_email(request, formInfo, cleaned_answers, email_value, funcionario)
 
-        return render(request, "index/form_response.html", {
+        return render(request, "formularios/form_response.html", {
             "form": formInfo,
             "code": response_code,
         })
@@ -1293,7 +1369,7 @@ def already_voted(request, code):
     formInfo = Form.objects.filter(code=code)
     if formInfo.count() == 0:
         return HttpResponseRedirect(reverse('formularios:404'))
-    return render(request, "index/already_voted.html", {
+    return render(request, "formularios/already_voted.html", {
         "form": formInfo[0]
     })
 
@@ -1354,7 +1430,7 @@ def responses(request, code):
     page_summary_num = request.GET.get('page_summary')
     page_summary_obj = summary_paginator.get_page(page_summary_num)
 
-    return render(request, "index/responses.html", {
+    return render(request, "formularios/responses.html", {
         "form": formInfo,
         "responses": page_responses_obj,
         "responsesSummary": page_summary_obj,
@@ -1488,7 +1564,7 @@ def response(request, code, response_code):
                         if k.is_answer and k.pk not in answer_keys: answer_keys.append(k.pk)
                     _temp.append(i.answer_to.pk)
                 if answers == answer_keys: score += i.answer_to.score
-    return render(request, "index/response.html", {
+    return render(request, "formularios/response.html", {
         "form": formInfo,
         "response": responseInfo,
         "score": score,
@@ -1540,11 +1616,11 @@ def edit_response(request, code, response_code):
         if formInfo.is_quiz:
             return HttpResponseRedirect(reverse("formularios:response", args=[formInfo.code, response.response_code]))
         else:
-            return render(request, "index/form_response.html", {
+            return render(request, "formularios/form_response.html", {
                 "form": formInfo,
                 "code": response.response_code
             })
-    return render(request, "index/edit_response.html", {
+    return render(request, "formularios/edit_response.html", {
         "form": formInfo,
         "response": response
     })
@@ -1565,8 +1641,9 @@ def contact_form_template(request):
         phone.save()
         comments = Questions(question_type="paragraph", question="Comentarios", required=False)
         comments.save()
-        form = Form(code=code, title="Información de Contacto", creator=request.user, background_color="#e2eee0",
-                    allow_view_score=False, edit_after_submit=True)
+        form = Form(code=code, title="Información de Contacto", creator=request.user, background_color="#f6f0ff",
+                    collect_email=True, collect_rut=True, collect_token=True,
+                    allow_view_score=False, edit_after_submit=False)
         form.save()
         form.questions.add(name)
         form.questions.add(email)
@@ -1605,10 +1682,11 @@ def customer_feedback_template(request):
         name.save()
         email = Questions(question="Correo Electrónico", question_type="short", required=False)
         email.save()
-        form = Form(code=code, title="Comentarios de los clientes", creator=request.user, background_color="#e2eee0",
+        form = Form(code=code, title="Comentarios de los clientes", creator=request.user, background_color="#f6f0ff",
+                    collect_email=True, collect_rut=True, collect_token=True,
                     confirmation_message="¡Muchas gracias por darnos tu opinión!",
                     description="¡Nos encantaría conocer tus opiniones o comentarios sobre cómo podemos mejorar tu experiencia!",
-                    allow_view_score=False, edit_after_submit=True)
+                    allow_view_score=False, edit_after_submit=False)
         form.save()
         form.questions.add(feedback_type)
         form.questions.add(feedback)
@@ -1660,14 +1738,15 @@ def event_registration_template(request):
         agreement.save()
         agreement.choices.add(accept_agreement)
         agreement.save()
-        form = Form(code=code, title="Registro de Evento", creator=request.user, background_color="#fdefc3",
+        form = Form(code=code, title="Registro de Evento", creator=request.user, background_color="#f6f0ff",
+                    collect_email=True, collect_rut=True, collect_token=True,
                     confirmation_message="Hemos recibido su registro.\n\
 Inserte otra información aquí.\n\
 \n\
 Guarde el enlace a continuación, que se puede usar para editar su registro hasta la fecha de cierre de la inscripción..",
                     description="Horario del evento: 4-6 de enero de 2016\n\
 Dirección del evento: 123 Tu Calle Tu Ciudad, ST 12345\n\
-Contáctanos al (123) 456-7890 o no_reply@example.com", edit_after_submit=True, allow_view_score=False)
+Contáctanos al (123) 456-7890 o no_reply@example.com", edit_after_submit=False, allow_view_score=False)
         form.save()
         form.questions.add(name)
         form.questions.add(email)

@@ -1,0 +1,153 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block sidebar %}
+    {% include 'formularios/components/sidebar.html' %}
+{% endblock %}
+{% block title %}Mis formularios{% endblock %}
+
+{% block content %}
+    <div class="formularios-module app-content">
+        <div class="container-fluid">
+
+
+            <div class="row g-3">
+                <!-- Formulario en blanco -->
+                <div class="col-3">
+                    <div class="card h-100 mb-0">
+                        <div class="card-body d-flex align-items-center gap-3 p-3">
+                            <img src="{% static 'Icon/blank-form.png' %}"
+                                 class="flex-shrink-0 rounded bg-body-tertiary p-2"
+                                 style="width: 80px; height: 80px; object-fit: contain;"
+                                 alt="Formulario en blanco">
+
+                            <div class="flex-grow-1">
+                                <h3 class="h6 mb-1">Formulario en blanco</h3>
+                                <p class="small text-body-secondary mb-2">
+                                    Crea una encuesta con tus propias preguntas.
+                                </p>
+                                <button type="button"
+                                        id="create-blank-form"
+                                        class="btn btn-primary btn-sm">
+                                    <i class="bi bi-plus-square me-1" aria-hidden="true"></i>
+                                    Crear formulario
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Información de contacto -->
+                <div class="col-3">
+                    <div class="card h-100 mb-0">
+                        <div class="card-body d-flex align-items-center gap-3 p-3">
+                            <img src="{% static 'Template/contact_information.png' %}"
+                                 class="flex-shrink-0 rounded bg-body-tertiary p-2"
+                                 style="width: 80px; height: 80px; object-fit: contain;"
+                                 alt="Plantilla de contacto">
+
+                            <div class="flex-grow-1">
+                                <h3 class="h6 mb-1">Información de contacto</h3>
+                                <p class="small text-body-secondary mb-2">
+                                    Recopila los datos de los participantes.
+                                </p>
+                                <button type="button"
+                                        id="create-contact-form"
+                                        class="btn btn-outline-primary btn-sm">
+                                    Usar plantilla
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Comentarios -->
+                <div class="col-3">
+                    <div class="card h-100 mb-0">
+                        <div class="card-body d-flex align-items-center gap-3 p-3">
+                            <img src="{% static 'Template/customer_feedback.png' %}"
+                                 class="flex-shrink-0 rounded bg-body-tertiary p-2"
+                                 style="width: 80px; height: 80px; object-fit: contain;"
+                                 alt="Plantilla de comentarios">
+
+                            <div class="flex-grow-1">
+                                <h3 class="h6 mb-1">Comentarios</h3>
+                                <p class="small text-body-secondary mb-2">
+                                    Recoge opiniones y sugerencias de mejora.
+                                </p>
+                                <button type="button"
+                                        id="create-customer-feedback"
+                                        class="btn btn-outline-primary btn-sm">
+                                    Usar plantilla
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Registro de eventos -->
+                <div class="col-3">
+                    <div class="card h-100 mb-0">
+                        <div class="card-body d-flex align-items-center gap-3 p-3">
+                            <img src="{% static 'Template/contact_information.png' %}"
+                                 class="flex-shrink-0 rounded bg-body-tertiary p-2"
+                                 style="width: 80px; height: 80px; object-fit: contain;"
+                                 alt="Plantilla de inscripción">
+
+                            <div class="flex-grow-1">
+                                <h3 class="h6 mb-1">Registro de eventos</h3>
+                                <p class="small text-body-secondary mb-2">
+                                    Gestiona las inscripciones de los asistentes.
+                                </p>
+                                <button type="button"
+                                        id="create-event-registration"
+                                        class="btn btn-outline-primary btn-sm">
+                                    Usar plantilla
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <h2 class="h5 my-3">Mis Formularios</h2>
+            <div class="row g-3">
+                {% for form in forms %}
+                    <div class="col-12 col-md-6 col-xl-4">
+                        <div class="card card-outline {% if form.is_public %}card-success{% else %}card-secondary{% endif %} h-100 mb-0">
+                            <div class="card-header"><h3 class="card-title text-break">{{ form.title }}</h3></div>
+                            <div class="card-body">
+                                {% if form.is_public %}
+                                    <span class="badge text-bg-success mb-3">Publicado</span>{% else %}
+                                    <span class="badge text-bg-secondary mb-3">Borrador</span>{% endif %}
+                                <p class="small text-body-secondary mb-0">Última
+                                    actualización: {{ form.updatedAt|default:form.createdAt }}</p>
+                            </div>
+                            <div class="card-footer"><a href="{% url 'formularios:edit_form' form.code %}"
+                                                        class="btn btn-primary btn-sm"><i
+                                    class="bi bi-pencil-square me-1"
+                                    aria-hidden="true"></i>Editar
+                                formulario</a></div>
+                        </div>
+                    </div>
+                {% empty %}
+                    <div class="col-12">
+                        <div class="card">
+                            <div class="card-body text-center py-5"><i class="bi bi-ui-checks fs-1 text-body-secondary"
+                                                                       aria-hidden="true"></i>
+                                <h3 class="h5 mt-3">Aún no tienes formularios</h3>
+                                <p class="text-body-secondary mb-0">Selecciona una de las opciones de arriba para crear
+                                    el
+                                    primero.</p></div>
+                        </div>
+                    </div>{% endfor %}
+            </div>
+        </div>
+
+    </div>
+{% endblock %}
+{% block scripts %}
+    {% include 'formularios/components/module_scripts.html' %}
+
+    <script src="{% static 'formularios/index.js' %}" defer></script>
+{% endblock %}

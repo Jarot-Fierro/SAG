@@ -1,0 +1,30 @@
+{% extends 'base_v2.html' %}
+{% block title %}Verificar token - {{ form.title }}{% endblock %}
+{% block content %}
+<div class="formularios-module app-content">
+    <div class="container py-5"><div class="row justify-content-center"><div class="col-12 col-md-8 col-lg-6">
+        <section class="card card-outline card-primary" aria-labelledby="verify-token-title">
+            <div class="card-header"><h1 class="h5 mb-0" id="verify-token-title">Verifica tu token de acceso</h1></div>
+            <div class="card-body p-4">
+                <p>Revisa tu bandeja de entrada o correo no deseado. Ingresa el token enviado a tu correo para acceder a <strong>{{ form.title }}</strong>.</p>
+                {% if messages %}{% for message in messages %}<div class="alert {% if message.level_tag == 'error' %}alert-danger{% else %}alert-info{% endif %}" role="alert">{{ message }}</div>{% endfor %}{% endif %}
+                <form method="post" action="{% url 'formularios:verify_form_token' form.code %}">
+                    {% csrf_token %}
+                    <label class="form-label" for="access-token">Token de acceso</label>
+                    <textarea class="form-control font-monospace mb-2" id="access-token" name="token" rows="3" maxlength="64" required autofocus autocomplete="one-time-code" spellcheck="false" autocapitalize="none" aria-describedby="access-token-help"></textarea>
+                    <p class="form-text" id="access-token-help">El token vence a las dos horas de su emisión. Intentos disponibles: {{ attempts_remaining }}.</p>
+                    <button type="submit" class="btn btn-primary w-100">Validar token y abrir encuesta</button>
+                </form>
+            </div>
+            <div class="card-footer">
+                <form method="post" action="{% url 'formularios:resend_form_token' form.code %}" class="mb-3">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-outline-primary w-100">Reenviar token al correo registrado</button>
+                    <p class="form-text mb-0">¿No recibiste el correo? Puedes solicitar uno nuevo después de 60 segundos. Al enviarlo, el token anterior dejará de funcionar.</p>
+                </form>
+                <a href="{% url 'formularios:validate_form_identity' form.code %}" class="btn btn-link p-0">Volver a validar RUT y correo</a>
+            </div>
+        </section>
+    </div></div></div>
+</div>
+{% endblock %}

@@ -127,3 +127,39 @@ class FuncionarioTests(TestCase):
         workbook = load_workbook(io.BytesIO(xlsx_template.content))
         self.assertEqual(next(workbook.active.values)[:3], ("rut", "dv", "nombre_funcionario"))
         workbook.close()
+
+    def test_import_guide_lists_real_establishment_ids_and_a_valid_example(self):
+        from core.models import Establecimiento
+        from .funcionarios import IMPORT_FIELDS, inspect_funcionarios
+        establishment = Establecimiento.objects.create(id=73, nombre='Centro <Referencia> & Salud', alias='REF')
+        response = self.client.get(self.import_url)
+        self.assertContains(response, 'Así debe verse tu Excel')
+        self.assertContains(response, 'IDs de establecimientos disponibles')
+        self.assertContains(response, 'Centro &lt;Referencia&gt; &amp; Salud')
+        columns = response.context['import_columns']
+        self.assertEqual([column['name'] for column in columns], list(IMPORT_FIELDS))
+        example = {column['name']: column['example'] for column in columns}
+        self.assertEqual(example['establecimiento'], str(establishment.pk))
+        self.assertEqual(response.context['import_establecimientos'], [
+            {'id': establishment.pk, 'nombre': establishment.nombre, 'alias': establishment.alias},
+        ])
+        inspected = inspect_funcionarios([(2, example)])
+        self.assertEqual(inspected[0]['status'], 'new', inspected[0].get('error'))
+        self.assertFalse(Funcionario.objects.exists())
+
+    def test_import_guide_shows_choices_and_optional_fields(self):
+        response = self.client.get(self.import_url)
+        columns = {column['name']: column for column in response.context['import_columns']}
+        self.assertEqual([code for code, label in columns['genero']['choices']], ['M', 'F', 'O'])
+        self.assertEqual([code for code, label in columns['transitorio']['choices']], ['S', 'N'])
+        self.assertEqual([code for code, label in columns['activo']['choices']], ['1', '0'])
+        self.assertTrue(columns['nombre_funcionario']['required'])
+        self.assertFalse(columns['establecimiento']['required'])
+        self.assertFalse(columns['activo']['required'])
+        self.assertContains(response, 'No hay establecimientos registrados.')
+
+    def test_import_guide_remains_visible_after_an_invalid_upload(self):
+        response = self.client.post(self.import_url, {'action': 'preview'})
+        self.assertContains(response, 'Selecciona un archivo')
+        self.assertContains(response, 'Así debe verse tu Excel')
+        self.assertContains(response, 'IDs de establecimientos disponibles')

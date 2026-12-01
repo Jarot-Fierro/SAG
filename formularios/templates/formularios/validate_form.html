@@ -1,0 +1,61 @@
+{% extends 'base_v2.html' %}
+
+{% block title %}Validar Identidad - {{ form.title }}{% endblock %}
+
+{% block content %}
+    <div class="formularios-module app-content">
+        <div class="container mt-5">
+            <div class="row justify-content-center">
+                <div class="col-md-6">
+                    <div class="card shadow">
+                        <div class="card-header bg-primary text-white">
+                            <h4 class="mb-0 text-center">Validación de Identidad</h4>
+                        </div>
+                        <div class="card-body p-4">
+                            <p class="text-body-secondary text-center mb-4">
+                                Para responder el formulario <strong>{{ form.title }}</strong>, por favor ingrese su RUT
+                                y correo electrónico.
+                            </p>
+
+                            {% if messages %}
+                                {% for message in messages %}
+                                    <div class="alert alert-{{ message.tags }} alert-dismissible fade show"
+                                         role="alert">
+                                        {{ message }}
+                                        <button type="button" class="btn-close" data-bs-dismiss="alert"
+                                                aria-label="Close"></button>
+                                    </div>
+                                {% endfor %}
+                            {% endif %}
+
+                            <form method="POST">
+                                {% csrf_token %}
+                                <div class="mb-3">
+                                    <label for="id_rut" class="form-label">RUT</label>
+                                    <input type="text" name="rut" id="id_rut"
+                                           class="form-control form-control-lg id_rut"
+                                           placeholder="12.345.678-9" value="{{ request.POST.rut|default:'' }}" required>
+                                    <div class="form-text">Ingrese su RUT con puntos y guion.</div>
+                                </div>
+                                <div class="mb-4">
+                                    <label for="email" class="form-label">Correo Electrónico</label>
+                                    <input type="email" name="email" id="email" class="form-control form-control-lg"
+                                           placeholder="correo@ejemplo.com" value="{{ request.POST.email|default:'' }}" required>
+                                    <div class="form-text">Ingresa el correo registrado en el listado de funcionarios.</div>
+                                </div>
+                                <div class="d-grid gap-2">
+                                    <button type="submit" class="btn btn-primary btn-lg">Validar y Continuar</button>
+                                </div>
+                            </form>
+                        </div>
+                        <div class="card-footer text-center py-3">
+                            <small class="text-body-secondary">Sistema de validación segura</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {# base_v2.html no expone un bloque scripts; cargar el módulo al final del contenido. #}
+    {% include 'formularios/components/module_scripts.html' %}
+{% endblock %}

@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+
+{% load static %}
+{% block title %}Funcionarios{% endblock %}
+{% block sidebar %}
+    {% include 'formularios/components/sidebar.html' %}
+{% endblock %}
+
+{% block buttons %}
+    {% if perms.formularios.add_funcionario %}
+        <a class="btn btn-sm btn-primary me-2" href="{% url 'formularios:funcionario_create' %}">
+            <i class="bi bi-person-plus-fill me-1" aria-hidden="true"></i>Nuevo funcionario
+        </a>
+    {% endif %}
+    {% if perms.formularios.add_funcionario and perms.formularios.change_funcionario %}
+        <a class="btn btn-sm btn-outline-primary" href="{% url 'formularios:funcionarios_import' %}">
+            <i class="bi bi-upload me-1" aria-hidden="true"></i>Carga masiva
+        </a>
+    {% endif %}
+{% endblock %}
+
+{% block content %}
+    <div class="container-fluid pb-4">
+        <div class="card p-3" id="funcionarios-listado">
+            {% csrf_token %}
+            <table id="funcionariosTable" class="table table-hover align-middle w-100"
+                   data-url="{% url 'formularios:funcionarios_list' %}">
+                <thead>
+                <tr>
+                    <th scope="col">Nombre</th>
+                    <th scope="col">RUT</th>
+                    <th scope="col">Establecimiento</th>
+                    <th scope="col">Estado</th>
+                    {% if perms.formularios.change_funcionario %}
+                        <th scope="col" data-acciones>Acciones</th>{% endif %}
+                </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+{% endblock %}
+{% block scripts %}
+    {% include 'formularios/components/module_scripts.html' %}
+
+    <script src="{% static 'formularios/funcionarios_datatable.js' %}" defer></script>
+{% endblock %}

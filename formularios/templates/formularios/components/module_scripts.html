@@ -1,0 +1,20 @@
+{% load static %}
+<script>
+    (() => {
+        let csrfMeta = document.querySelector('meta[name="csrf-token"]');
+        if (!csrfMeta) {
+            csrfMeta = document.createElement('meta');
+            csrfMeta.name = 'csrf-token';
+            document.head.appendChild(csrfMeta);
+        }
+        csrfMeta.content = "{{ csrf_token|escapejs }}";
+        window.APP_URL_PREFIX = "{% url 'formularios:index' %}".replace(/\/$/, "");
+        window.LOGOUT_URL = "{% url 'usuarios:logout' %}";
+        window.SESSION_TIMEOUT = {{ request.session.get_expiry_age|default:3600 }};
+        window.IS_AUTHENTICATED = {{ request.user.is_authenticated|yesno:"true,false" }};
+    })();
+</script>
+<script src="{% static 'formularios/common.js' %}"></script>
+<script src="{% static 'formularios/session_timeout.js' %}"></script>
+{# Desactivado por conflicto con Bootstrap; conservar para uso futuro. #}
+{# <script src="{% static 'formularios/ui.js' %}"></script> #}

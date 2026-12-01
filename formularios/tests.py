@@ -99,7 +99,7 @@ class CoreIntegrationTests(TestCase):
                                          expiration_date=timezone.now() + timezone.timedelta(hours=1))
         self.client.force_login(self.visitor)
         session = self.client.session
-        session["form_token_" + self.form.code] = token.token
+        session["form_verified_token_" + self.form.code] = token.pk
         session.save()
         response = self.client.post(reverse("formularios:submit_form", args=[self.form.code]), {})
         self.assertEqual(response.status_code, 200)
@@ -135,7 +135,7 @@ class CoreIntegrationTests(TestCase):
         client.force_login(self.owner)
         page = client.get(reverse("formularios:index"))
         self.assertIn("custom_formularios_csrf", client.cookies)
-        token = re.search(r'<meta name="csrf-token" content="([^"]+)">', page.content.decode())[1]
+        token = re.search(r'(?:<meta name="csrf-token" content=|csrfMeta\.content = )"([^"]+)"', page.content.decode())[1]
         endpoint = reverse("formularios:create_form")
         self.assertEqual(client.post(endpoint, {"title": "Sin token"},
                                      content_type="application/json").status_code, 403)
@@ -207,3 +207,21 @@ class CoreIntegrationTests(TestCase):
                                     {str(required.pk): str(choices[0].pk)})
         self.assertEqual(response.status_code, 200)
         self.assertEqual(Responses.objects.get(response_to=self.form).response.count(), 1)
+
+    def test_all_creation_buttons_have_working_creation_endpoints(self):
+        self.client.force_login(self.owner)
+        for name in ('create_form', 'contact_form_template', 'customer_feedback_template', 'event_registration_template'):
+            with self.subTest(view=name):
+                before = Form.objects.count()
+                response = self.client.post(reverse('formularios:' + name),
+                                            {'title': 'Nueva encuesta'}, content_type='application/json')
+                self.assertEqual(response.status_code, 200)
+                created = Form.objects.get(code=response.json()['code'])
+                self.assertEqual(created.creator, self.owner)
+                self.assertEqual(created.background_color, "#f6f0ff")
+                self.assertTrue(created.collect_email)
+                self.assertTrue(created.collect_rut)
+                self.assertTrue(created.collect_token)
+                self.assertFalse(created.edit_after_submit)
+                self.assertEqual(Form.objects.count(), before + 1)
+                self.assertTrue(created.questions.exists())

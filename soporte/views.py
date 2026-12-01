@@ -1,8 +1,10 @@
 import json
+import logging
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
+from django.db import transaction
 from django.db.models import Q, Count
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect
@@ -11,11 +13,16 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 from django.views.generic import TemplateView, DetailView
 
+from core.models.configuracion_correo import ConfiguracionCorreo
 from core.models.establecimientos import Establecimiento
+from core.services.email_service import EmailService
 from core.standard.views import StandardCreateView, StandardUpdateView
 from soporte.forms.forms_tickets import FormTicket
 from soporte.models import AreaSoporte, TipoSoporte, PerfilSoporte
 from soporte.models import Ticket
+
+
+logger = logging.getLogger(__name__)
 
 
 def _as_int(value, default=0):
@@ -585,6 +592,13 @@ class TicketCreateView(StandardCreateView):
     title = 'Nuevo Ticket'
     success_url = reverse_lazy('soporte:list_soportes')
 
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        ticket = self.object
+        usuario = self.request.user
+        transaction.on_commit(lambda: enviar_correo_ticket_creado(ticket, usuario))
+        return response
+
     def get_form_kwargs(self):
         kwargs = super().get_form_kwargs()
         kwargs['request'] = self.request
@@ -956,77 +970,36 @@ def ticket_cerrar(request, pk):
     return redirect('soporte:ticket_editor_list')
 
 
-# def enviar_correo_ticket_creado(ticket, usuario=None, correo_destinatario=None):
-#     """
-#     Envía notificación por correo al usuario cuando se crea un ticket correctamente
-#     utilizando la configuración SMTP del establecimiento.
-#     """
-#     try:
-#         # Para depuración / pruebas manuales con un correo específico:
-#         # destinatario = ['jarot.fierro.c@redsalud.gob.cl']
-#         if correo_destinatario:
-#             destinatario = [correo_destinatario]
-#         elif usuario and getattr(usuario, 'email', None):
-#             destinatario = [usuario.email]
-#         elif getattr(ticket, 'correo', None):
-#             destinatario = [ticket.correo]
-#         else:
-#             destinatario = []
-#         print(destinatario)
-#
-#         if not destinatario:
-#             logger.warning(
-#                 f"No se pudo enviar correo para el ticket {ticket.numero_ticket}: usuario o email no disponible.")
-#             return False
-#
-#         establecimiento = ticket.establecimiento or getattr(usuario, 'establecimiento', None)
-#         print(establecimiento)
-#         if not establecimiento:
-#             logger.warning(
-#                 f"No se pudo enviar correo para el ticket {ticket.numero_ticket}: no tiene establecimiento asignado.")
-#             return False
-#
-#         config = ConfiguracionCorreo.objects.filter(establecimiento=establecimiento, activo=True).first()
-#         print(config)
-#         if not config:
-#             logger.warning(
-#                 f"No existe configuración de correo activa para el establecimiento {establecimiento.nombre}.")
-#             return False
-#
-#         departamento = _obtener_departamento_ticket(ticket, usuario)
-#         asunto = f"Ticket #{ticket.numero_ticket} recibido exitosamente"
-#         print(asunto, departamento)
-#
-#         nombre_destinatario = None
-#         nombres = getattr(ticket, 'nombres', None)
-#         apellidos = getattr(ticket, 'apellidos', None)
-#         if nombres or apellidos:
-#             nombre_destinatario = f"{nombres or ''} {apellidos or ''}".strip()
-#         elif usuario:
-#             nombre_destinatario = usuario.get_full_name() if hasattr(usuario,
-#                                                                      'get_full_name') and usuario.get_full_name() else getattr(
-#                 usuario, 'username', str(usuario))
-#
-#         context = {
-#             'ticket': ticket,
-#             'usuario': usuario or (type('Obj', (object,), {'get_full_name': lambda self: nombre_destinatario,
-#                                                            'username': nombre_destinatario})() if nombre_destinatario else None),
-#             'nombre_destinatario': nombre_destinatario,
-#             'departamento': departamento,
-#         }
-#
-#         return EmailService.send_email_with_config(
-#             config=config,
-#             subject=asunto,
-#             recipient_list=destinatario,
-#             template_name='tickets/emails/ticket_creado.html',
-#             context=context
-#         )
-#     except Exception as e:
-#         logger.error(
-#             f"Error inesperado al intentar enviar correo de ticket {ticket.numero_ticket or ticket.id}: {str(e)}",
-#             exc_info=True)
-#         return False
+def enviar_correo_ticket_creado(ticket, usuario=None):
+    """Confirma la recepción al correo del formulario sin afectar la creación."""
+    try:
+        if not ticket.correo or not ticket.establecimiento_id:
+            logger.warning("Ticket %s sin correo o establecimiento para confirmar recepción.", ticket.pk)
+            return False
+
+        config = ConfiguracionCorreo.objects.filter(
+            establecimiento_id=ticket.establecimiento_id, activo=True
+        ).first()
+        if not config:
+            logger.warning("Sin configuración SMTP activa para el ticket %s.", ticket.pk)
+            return False
+
+        return EmailService.send_email_with_config(
+            config=config,
+            subject=f"Ticket #{ticket.numero_ticket} recibido exitosamente",
+            recipient_list=[ticket.correo],
+            template_name='tickets/emails/ticket_creado.html',
+            context={
+                'ticket': ticket,
+                'usuario': usuario,
+                'nombre_destinatario': ticket.nombres,
+                'departamento': ticket.departamento,
+            },
+        )
+    except Exception:
+        logger.exception("Error al enviar confirmación del ticket %s.", ticket.pk)
+        return False
+
 
 class TicketHistorialView(LoginRequiredMixin, DetailView):
     model = Ticket

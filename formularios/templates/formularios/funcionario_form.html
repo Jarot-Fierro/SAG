@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+
+{% block sidebar %}
+    {% include 'formularios/components/sidebar.html' %}
+{% endblock %}
+
+{% block title %}{% if editing %}Editar funcionario{% else %}Nuevo funcionario{% endif %}{% endblock %}
+{% block content %}
+    <div class="formularios-module app-content">
+        <div class="container-fluid pb-4">
+            <h2 class="h4 mb-3">{% if editing %}Editar funcionario{% else %}Nuevo funcionario{% endif %}</h2>
+            <form method="post" class="card">
+                {% csrf_token %}
+                <div class="card-body">
+                    {{ form.non_field_errors }}
+                    <div class="row g-3">
+                        {% for field in form %}
+                            <div class="col-sm-6 col-xl-4">
+                                <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                                {{ field }}
+                                {% if field.help_text %}
+                                    <div class="form-text"
+                                         id="{{ field.auto_id }}_helptext">{{ field.help_text }}</div>{% endif %}
+                                {{ field.errors }}
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                <div class="card-footer d-flex gap-2">
+                    <button class="btn btn-primary">Guardar funcionario</button>
+                    <a class="btn btn-outline-secondary" href="{% url 'formularios:funcionarios_list' %}">Cancelar</a>
+                </div>
+            </form>
+        </div>
+    </div>
+{% endblock %}
+{% block scripts %}
+    {% include 'formularios/components/module_scripts.html' %}
+{% endblock %}

@@ -1,0 +1,48 @@
+<div class="modal fade" id="setting" tabindex="-1" aria-labelledby="setting-title" aria-hidden="true">
+<div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content">
+    <div class="modal-header"><h2 class="modal-title fs-5" id="setting-title">Configuración del formulario</h2><button type="button" class="btn-close" id="close-setting" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+    <div class="modal-body">
+        <form id="setting-form">
+            <h3 class="h6 mb-3">Datos del participante</h3>
+            <div class="form-check form-switch mb-2"><input type="checkbox" class="form-check-input" role="switch" id="collect_email" {% if form.collect_email %}checked{% endif %}><label class="form-check-label" for="collect_email">Recopilar correo electrónico</label></div>
+            <div class="form-check form-switch mb-2"><input type="checkbox" class="form-check-input" role="switch" id="collect_rut" {% if form.collect_rut %}checked{% endif %}><label class="form-check-label" for="collect_rut">Recopilar RUT</label></div>
+            <div class="form-check form-switch mb-2"><input type="checkbox" class="form-check-input" role="switch" id="collect_token" {% if form.collect_token %}checked{% endif %}><label class="form-check-label" for="collect_token">Verificar token antes de responder</label></div>
+            <hr><h3 class="h6 mb-3">Publicación y disponibilidad</h3>
+            <div class="form-check form-switch mb-3"><input type="checkbox" class="form-check-input" role="switch" id="is_public" {% if form.is_public %}checked{% endif %}><label class="form-check-label" for="is_public">Publicar formulario</label></div>
+            <div class="row g-3 mb-3">
+                <div class="col-md-6"><label for="start_date" class="form-label">Fecha de inicio</label><input type="datetime-local" class="form-control" id="start_date" value="{{ form.start_date|date:'Y-m-d\TH:i' }}"></div>
+                <div class="col-md-6"><label for="end_date" class="form-label">Fecha de cierre</label><input type="datetime-local" class="form-control" id="end_date" value="{{ form.end_date|date:'Y-m-d\TH:i' }}"></div>
+            </div>
+            <div class="mb-3" id="establecimientos-settings">
+                <label for="establecimientos-select" class="form-label">Establecimientos habilitados</label>
+                <select id="establecimientos-select" class="form-select" multiple size="6" aria-describedby="establecimientos-help">
+                    {% for establecimiento in establecimientos %}<option value="{{ establecimiento.id }}" {% if establecimiento in form.establecimientos.all %}selected{% endif %}>{{ establecimiento }}</option>{% endfor %}
+                </select>
+                <div id="establecimientos-help" class="form-text">Selecciona los establecimientos a los que está dirigido el formulario.</div>
+                <div id="selected-establecimientos" class="mt-2"></div>
+                <p id="establecimientos-warning" class="text-warning-emphasis small mt-2 mb-0" style="display:none">No hay establecimientos seleccionados. Los usuarios de visita no tendrán acceso desde su listado.</p>
+            </div>
+            <hr><h3 class="h6 mb-3">Después del envío</h3>
+            <div class="mb-3"><label for="comfirmation_message" class="form-label">Mensaje de confirmación</label><textarea rows="3" class="form-control" id="comfirmation_message">{{ form.confirmation_message }}</textarea></div>
+            <div class="form-check form-switch mb-2"><input type="checkbox" class="form-check-input" role="switch" id="edit_after_submit" {% if form.edit_after_submit %}checked{% endif %}><label class="form-check-label" for="edit_after_submit">Permitir editar la respuesta después del envío</label></div>
+            <div class="form-check form-switch mb-3"><input type="checkbox" class="form-check-input" role="switch" id="allow_view_score" {% if form.allow_view_score %}checked{% endif %}><label class="form-check-label" for="allow_view_score">Permitir ver el puntaje</label></div>
+        </form>
+        <div class="card card-outline card-danger mt-4 mb-0"><div class="card-body">
+            <h3 class="h6 text-danger">Eliminar formulario</h3><p class="small text-body-secondary">Se eliminará el formulario y sus respuestas. Esta acción no se puede deshacer.</p>
+            <form id="delete-form"><button type="submit" class="btn btn-outline-danger"><i class="bi bi-trash me-1" aria-hidden="true"></i>Eliminar formulario</button></form>
+        </div></div>
+    </div>
+    <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button><button type="submit" form="setting-form" class="btn btn-primary"><i class="bi bi-check-lg me-1" aria-hidden="true"></i>Guardar configuración</button></div>
+</div></div></div>
+<div class="modal fade" id="send-form" tabindex="-1" aria-labelledby="send-form-title" aria-hidden="true">
+<div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+    <div class="modal-header"><h2 class="modal-title fs-5" id="send-form-title">Compartir formulario</h2><button type="button" class="btn-close" id="close-send-form" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+    <div class="modal-body"><label for="copy-url" class="form-label">Enlace de acceso</label><input type="url" class="form-control" readonly id="copy-url" value="{{ request.scheme }}://{{ request.get_host }}{% url 'formularios:view_form' form.code %}"></div>
+    <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button><button type="button" class="btn btn-primary" copy-btn><i class="bi bi-clipboard me-1" aria-hidden="true"></i>Copiar enlace</button></div>
+</div></div></div>
+<div class="modal fade" id="send-form-public" tabindex="-1" aria-labelledby="send-form-public-title" aria-hidden="true">
+<div class="modal-dialog modal-dialog-centered"><div class="modal-content">
+    <div class="modal-header"><h2 class="modal-title fs-5" id="send-form-public-title">Compartir enlace con validación</h2><button type="button" class="btn-close" id="close-send-form-public" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
+    <div class="modal-body"><label for="copy-url-public" class="form-label">Enlace de acceso</label><input type="url" class="form-control" readonly id="copy-url-public" value="{{ request.scheme }}://{{ request.get_host }}{% url 'formularios:validate_form_identity' form.code %}"></div>
+    <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button><button type="button" class="btn btn-primary" copy-btn-public><i class="bi bi-clipboard me-1" aria-hidden="true"></i>Copiar enlace</button></div>
+</div></div></div>

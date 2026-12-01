@@ -1,0 +1,24 @@
+<div class="card card-outline card-primary mb-3">
+    <div class="card-body">
+        <div class="row g-3 align-items-center">
+            <div class="col-12 col-xl">
+                <label for="toolbar-form-title" class="form-label small text-body-secondary">Nombre del formulario</label>
+                <input id="toolbar-form-title" class="input-form-title form-control" value="{{ form.title }}">
+            </div>
+            <div class="col-12 col-xl-auto d-flex flex-wrap gap-2">
+                <button type="button" class="btn btn-outline-secondary" id="customize-theme-btn" data-bs-toggle="modal" data-bs-target="#customize-theme"><i class="bi bi-palette me-1" aria-hidden="true"></i>Apariencia</button>
+                <a class="btn btn-outline-primary" href="{% url 'formularios:preview_form' form.code %}"><i class="bi bi-eye me-1" aria-hidden="true"></i>Vista previa</a>
+                <button type="button" class="btn btn-outline-secondary open-setting" data-bs-toggle="modal" data-bs-target="#setting"><i class="bi bi-gear me-1" aria-hidden="true"></i>Configuración</button>
+                <button type="button" class="btn btn-primary" id="send-form-btn" data-bs-toggle="modal" data-bs-target="#send-form-public"><i class="bi bi-share me-1" aria-hidden="true"></i>Compartir</button>
+                <button type="button" class="btn btn-outline-primary d-none" id="send-formvalidate-btn" data-bs-toggle="modal" data-bs-target="#send-form-public">Enlace con validación</button>
+            </div>
+        </div>
+    </div>
+    <div class="card-footer p-0">
+        <nav class="nav nav-pills flex-wrap gap-1 p-2" aria-label="Secciones del formulario">
+            <a class="nav-link{% if section == 'questions' %} active{% endif %}" {% if section == 'questions' %}aria-current="page"{% endif %} href="{% url 'formularios:edit_form' form.code %}"><i class="bi bi-list-check me-1" aria-hidden="true"></i>Preguntas</a>
+            <a class="nav-link{% if section == 'responses' %} active{% endif %}" {% if section == 'responses' %}aria-current="page"{% endif %} href="{% url 'formularios:responses' form.code %}"><i class="bi bi-bar-chart me-1" aria-hidden="true"></i>Respuestas</a>
+            {% if form.is_quiz %}<a class="nav-link{% if section == 'score' %} active{% endif %}" {% if section == 'score' %}aria-current="page"{% endif %} href="{% url 'formularios:score' form.code %}"><i class="bi bi-check2-square me-1" aria-hidden="true"></i>Puntajes y respuestas correctas</a>{% endif %}
+        </nav>
+    </div>
+</div>
