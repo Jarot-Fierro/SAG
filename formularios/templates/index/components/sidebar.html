@@ -1,24 +1,32 @@
 <li class="nav-header">FORMULARIOS</li>
 {% if request.user.is_staff or request.user.is_superuser %}
-<li class="nav-item">
-    <a href="{% url 'formularios:index' %}" class="nav-link{% if request.resolver_match.url_name == 'index' %} active{% endif %}">
-        <i class="nav-icon bi bi-ui-checks"></i><p>Mis formularios</p>
-    </a>
-</li>
-<li class="nav-item">
-    <a href="{% url 'formularios:preview_submission_confirmation' %}" class="nav-link">
-        <i class="nav-icon bi bi-envelope"></i><p>Previsualizar correo</p>
-    </a>
-</li>
+    <li class="nav-item">
+        <a href="{% url 'formularios:index' %}"
+           class="nav-link{% if request.resolver_match.url_name == 'index' %} active{% endif %}">
+            <i class="nav-icon bi bi-ui-checks"></i>
+            <p>Mis formularios</p>
+        </a>
+    </li>
+    <li class="nav-item">
+        <a href="{% url 'formularios:preview_submission_confirmation' %}" class="nav-link">
+            <i class="nav-icon bi bi-envelope"></i>
+            <p>Previsualizar correo</p>
+        </a>
+    </li>
 {% else %}
-<li class="nav-item">
-    <a href="{% url 'formularios:view_forms_visits' %}" class="nav-link active">
-        <i class="nav-icon bi bi-ui-checks"></i><p>Mis encuestas</p>
-    </a>
-</li>
+    <li class="nav-item">
+        <a href="{% url 'formularios:view_forms_visits' %}" class="nav-link active">
+            <i class="nav-icon bi bi-ui-checks"></i>
+            <p>Mis encuestas</p>
+        </a>
+    </li>
 {% endif %}
-<li class="nav-item">
-    <a href="{% url 'intranet:index' %}" class="nav-link">
-        <i class="nav-icon bi bi-house-door"></i><p>Volver a Intranet</p>
-    </a>
-</li>
+{% if perms.formularios.view_funcionario %}
+    <li class="nav-item">
+        <a href="{% url 'formularios:funcionarios_list' %}"
+           class="nav-link{% if 'funcionario' in request.resolver_match.url_name %} active{% endif %}">
+            <i class="nav-icon bi bi-people"></i>
+            <p>Funcionarios</p>
+        </a>
+    </li>
+{% endif %}

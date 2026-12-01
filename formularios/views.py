@@ -1,57 +1,218 @@
 import csv
+import io
 import json
 import random
 import string
 import re
 
-from django.contrib.auth.decorators import login_required
+from django.contrib.auth.decorators import login_required, permission_required
 from django.conf import settings
 from django.core.paginator import Paginator
 from django.core.mail import EmailMultiAlternatives
 from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
-from django.db import models
+from django.db import IntegrityError, models, transaction
 from django.http import HttpResponse, HttpResponseRedirect, JsonResponse
-from django.shortcuts import render, redirect
+from django.shortcuts import get_object_or_404, render, redirect
 from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
-import itertools
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_http_methods, require_safe
 import secrets
 import hashlib
 
 from core.models import Establecimiento
 from .models import Choices, Questions, Answer, Form, Responses, Funcionario, FormToken
+from .funcionarios import (
+    FuncionarioForm, IMPORT_FIELDS, MAX_ROWS, inspect_funcionarios, normalizar_rut,
+    read_funcionarios,
+)
+from .rut import _validate_rut
 from django.contrib import messages
 
 
-# Create your views here.
-def _validate_rut(rut):
-    if not rut or '-' not in rut:
-        return False
+FUNCIONARIO_IMPORT_PERMISSIONS = (
+    "formularios.view_funcionario", "formularios.add_funcionario", "formularios.change_funcionario",
+)
+FUNCIONARIO_IMPORT_SESSION_KEY = "formularios_funcionarios_import"
+
+
+@login_required(login_url="usuarios:login")
+@permission_required("formularios.view_funcionario", raise_exception=True)
+@require_http_methods(["GET", "HEAD", "POST"])
+def funcionarios_list(request):
+    if request.method != "POST":
+        return render(request, "index/funcionarios_list.html")
+    if request.POST.get("action") != "search":
+        return JsonResponse({"error": "Acción no válida."}, status=400)
+
+    def read_int(name, default):
+        try:
+            return int(request.POST.get(name, default))
+        except ValueError:
+            return default
+
+    draw = max(0, read_int("draw", 0))
+    start = max(0, read_int("start", 0))
+    length = min(100, max(1, read_int("length", 10)))
+    can_edit = request.user.has_perm("formularios.change_funcionario")
+    funcionarios = Funcionario.objects.select_related("establecimiento").annotate(
+        nombre_establecimiento=models.functions.Coalesce("establecimiento__nombre", "descripcion_establecimiento"),
+    )
+    total = funcionarios.count()
+    query = request.POST.get("search[value]", "").strip()[:255]
+    if query:
+        filters = (
+            models.Q(nombre_funcionario__icontains=query) | models.Q(rut__icontains=query)
+            | models.Q(nombre_establecimiento__icontains=query)
+        )
+        if query.lower() in {"activo", "inactivo"}:
+            filters |= models.Q(activo=query.lower() == "activo")
+        rut, separator, dv = query.partition("-")
+        rut = normalizar_rut(rut)
+        if rut.isascii() and rut.isdigit():
+            funcionarios = funcionarios.annotate(
+                rut_sin_puntos=models.functions.Replace("rut", models.Value("."), models.Value("")),
+            )
+            rut_filter = models.Q(rut_sin_puntos__icontains=rut)
+            if separator and dv.strip():
+                rut_filter &= models.Q(dv__iexact=dv.strip())
+            filters |= rut_filter
+        funcionarios = funcionarios.filter(filters)
+    filtered = funcionarios.count()
+    columns = ("nombre_funcionario", "rut", "nombre_establecimiento", "activo")
+    index = read_int("order[0][column]", 0)
+    order = columns[index] if 0 <= index < len(columns) else columns[0]
+    if request.POST.get("order[0][dir]") == "desc":
+        order = f"-{order}"
+
+    data = [
+        {
+            "nombre": funcionario.nombre_funcionario,
+            "rut": f"{funcionario.rut}-{funcionario.dv}",
+            "establecimiento": funcionario.nombre_establecimiento,
+            "estado": "Activo" if funcionario.activo else "Inactivo",
+            "editar_url": reverse("formularios:funcionario_edit", args=[funcionario.pk]) if can_edit else None,
+        }
+        for funcionario in funcionarios.order_by(order, "pk")[start:min(start + length, filtered)]
+    ] if start < filtered else []
+    return JsonResponse({
+        "draw": draw, "recordsTotal": total, "recordsFiltered": filtered, "data": data,
+    })
+
+
+@login_required(login_url="usuarios:login")
+@permission_required(("formularios.view_funcionario", "formularios.add_funcionario"), raise_exception=True)
+@require_http_methods(["GET", "POST"])
+def funcionario_create(request):
+    return _funcionario_form(request)
+
+
+@login_required(login_url="usuarios:login")
+@permission_required(("formularios.view_funcionario", "formularios.change_funcionario"), raise_exception=True)
+@require_http_methods(["GET", "POST"])
+def funcionario_edit(request, pk):
+    return _funcionario_form(request, pk)
+
+
+def _funcionario_form(request, pk=None):
+    form = None
+    if request.method == "POST":
+        try:
+            with transaction.atomic():
+                instance = get_object_or_404(Funcionario.objects.select_for_update(), pk=pk) if pk else None
+                form = FuncionarioForm(request.POST, instance=instance)
+                if form.is_valid():
+                    form.save()
+                    messages.success(request, "Funcionario actualizado." if pk else "Funcionario creado.")
+                    return redirect("formularios:funcionarios_list")
+        except IntegrityError:
+            form.add_error(None, "No se pudo guardar la ficha. Revisa el RUT y el establecimiento.")
+    else:
+        instance = get_object_or_404(Funcionario, pk=pk) if pk else None
+        form = FuncionarioForm(instance=instance)
+    return render(request, "index/funcionario_form.html", {"form": form, "editing": pk is not None})
+
+
+@login_required(login_url="usuarios:login")
+@permission_required(FUNCIONARIO_IMPORT_PERMISSIONS, raise_exception=True)
+@require_safe
+def funcionarios_template(request):
+    if request.GET.get("format") == "xlsx":
+        from openpyxl import Workbook
+
+        workbook = Workbook()
+        workbook.active.append(IMPORT_FIELDS)
+        output = io.BytesIO()
+        workbook.save(output)
+        response = HttpResponse(output.getvalue(), content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+        response["Content-Disposition"] = 'attachment; filename="funcionarios.xlsx"'
+        return response
+    response = HttpResponse(content_type="text/csv; charset=utf-8")
+    response["Content-Disposition"] = 'attachment; filename="funcionarios.csv"'
+    response.write("\ufeff")
+    csv.writer(response, delimiter=";").writerow(IMPORT_FIELDS)
+    return response
+
+
+@never_cache
+@login_required(login_url="usuarios:login")
+@permission_required(FUNCIONARIO_IMPORT_PERMISSIONS, raise_exception=True)
+@require_http_methods(["GET", "POST"])
+def funcionarios_import(request):
+    context = {"max_rows": MAX_ROWS}
+    if request.method == "GET":
+        return render(request, "index/funcionarios_import.html", context)
+
+    confirming = request.POST.get("action") == "confirm"
+    draft = request.session.get(FUNCIONARIO_IMPORT_SESSION_KEY)
     try:
-        rut_body, dv = rut.split('-')
-        rut_body = rut_body.replace('.', '')
-        if not rut_body.isdigit():
-            return False
-        
-        rut_digits = map(int, reversed(rut_body))
-        factors = itertools.cycle(range(2, 8))
-        s = sum(d * f for d, f in zip(rut_digits, factors))
-        res = 11 - (s % 11)
-        
-        if res == 11:
-            expected_dv = '0'
-        elif res == 10:
-            expected_dv = 'K'
+        if confirming:
+            if not draft or draft["token"] != request.POST.get("token") or draft["user"] != str(request.user.pk):
+                raise ValidationError("La vista previa ya no está disponible. Vuelve a cargar el archivo.")
+            rows = draft["rows"]
         else:
-            expected_dv = str(res)
-            
-        return dv.upper() == expected_dv
-    except (ValueError, TypeError):
-        return False
+            request.session.pop(FUNCIONARIO_IMPORT_SESSION_KEY, None)
+            rows = read_funcionarios(request.FILES.get("archivo"))
+
+        with transaction.atomic():
+            preview = inspect_funcionarios(rows, lock=confirming)
+            snapshot = [[row["status"], row.get("version")] for row in preview]
+            counts = {status: sum(row["status"] == status for row in preview)
+                      for status in ("new", "update", "same", "error")}
+            can_save = confirming and not counts["error"] and draft["snapshot"] == snapshot
+            if can_save:
+                for row in preview:
+                    if row["status"] in ("new", "update"):
+                        row["form"].save()
+
+        if can_save:
+            request.session.pop(FUNCIONARIO_IMPORT_SESSION_KEY, None)
+            messages.success(request, (
+                f"Carga completada. Creados: {counts['new']}. "
+                f"Actualizados: {counts['update']}. Sin cambios: {counts['same']}."
+            ))
+            return redirect("formularios:funcionarios_list")
+        if confirming:
+            request.session.pop(FUNCIONARIO_IMPORT_SESSION_KEY, None)
+            context["error"] = "Las fichas cambiaron desde la vista previa. Revisa el resultado actualizado."
+        context.update(preview=preview, counts=counts)
+        if not counts["error"]:
+            token = secrets.token_urlsafe(24)
+            request.session[FUNCIONARIO_IMPORT_SESSION_KEY] = {
+                "token": token, "user": str(request.user.pk), "rows": rows, "snapshot": snapshot,
+            }
+            context["token"] = token
+    except ValidationError as exc:
+        context["error"] = " ".join(exc.messages)
+    except IntegrityError:
+        request.session.pop(FUNCIONARIO_IMPORT_SESSION_KEY, None)
+        context["error"] = "El lote no se guardó porque los datos cambiaron. Vuelve a cargar el archivo."
+    return render(request, "index/funcionarios_import.html", context)
 
 
+# Create your views here.
 def _get_default_redirect_for_user(user):
     if user.is_superuser:
         return reverse("formularios:index")
@@ -617,6 +778,18 @@ def feedback(request, code):
             question.feedback = data["feedback"]
             question.save()
             return JsonResponse({'message': "Success"})
+
+
+@login_required(login_url="usuarios:login")
+@never_cache
+def preview_form(request, code):
+    form = Form.objects.filter(code=code).first()
+    if form is None:
+        return redirect("formularios:404")
+    if not _can_manage_form(request.user, form):
+        return redirect("formularios:403")
+
+    return render(request, "index/view_form.html", {"form": form, "is_preview": True})
 
 
 def view_form(request, code):

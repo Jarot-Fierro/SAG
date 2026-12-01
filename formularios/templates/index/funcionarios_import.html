@@ -1,0 +1,63 @@
+{% extends 'index/layout.html' %}
+{% block title %}Carga masiva de funcionarios{% endblock %}
+{% block body %}
+<div class="container-fluid pb-4">
+    <a href="{% url 'formularios:funcionarios_list' %}">Volver a funcionarios</a>
+    <h2 class="h4 my-3">Carga masiva de funcionarios</h2>
+    {% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
+    <form method="post" enctype="multipart/form-data" class="card">
+        {% csrf_token %}
+        <div class="card-body">
+            <div class="d-flex flex-wrap gap-2 mb-3">
+                <a class="btn btn-outline-secondary" href="{% url 'formularios:funcionarios_template' %}?format=xlsx">Descargar plantilla Excel</a>
+                <a class="btn btn-outline-secondary" href="{% url 'formularios:funcionarios_template' %}">Descargar plantilla CSV</a>
+            </div>
+            <label class="form-label" for="funcionarios-archivo">Archivo Excel o CSV</label>
+            <input class="form-control" type="file" id="funcionarios-archivo" name="archivo" accept=".xlsx,.csv"
+                   aria-describedby="funcionarios-archivo-ayuda" required>
+            <div class="form-text" id="funcionarios-archivo-ayuda">
+                Hasta {{ max_rows }} filas y 2 MB. Usa la primera hoja de Excel o un CSV UTF-8.
+                Separa el cuerpo del RUT y el dígito verificador en las columnas <code>rut</code> y <code>dv</code>.
+                Usa M, F u O para género, S o N para transitorio y 1 o 0 para activo.
+                Usa el ID para el establecimiento y fechas en formato AAAA-MM-DD o DD/MM/AAAA.
+                Las celdas opcionales vacías conservan el dato actual en las actualizaciones.
+            </div>
+        </div>
+        <div class="card-footer"><button class="btn btn-primary" name="action" value="preview">Revisar archivo</button></div>
+    </form>
+    {% if preview %}
+        <section class="card">
+            <div class="card-body">
+                <h3 class="h5">Vista previa</h3>
+                <p class="mb-0">Altas: {{ counts.new }} · Actualizaciones: {{ counts.update }} · Sin cambios: {{ counts.same }} · Errores: {{ counts.error }}</p>
+                {% if counts.error %}<p class="text-danger mb-0">Corrige las filas con errores y vuelve a cargar el archivo para continuar.</p>{% endif %}
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead><tr><th scope="col">Fila</th><th scope="col">RUT</th><th scope="col">Nombre</th><th scope="col">Resultado</th></tr></thead>
+                    <tbody>
+                    {% for row in preview %}
+                        <tr>
+                            <td>{{ row.line }}</td><td>{{ row.rut }}</td><td>{{ row.name|default:"—" }}</td>
+                            <td>
+                                {% if row.status == 'new' %}Crear
+                                {% elif row.status == 'update' %}Actualizar
+                                {% elif row.status == 'same' %}Sin cambios
+                                {% else %}<span class="text-danger">{{ row.error }}</span>{% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% if token %}
+                <form method="post" class="card-footer">
+                    {% csrf_token %}
+                    <input type="hidden" name="token" value="{{ token }}">
+                    <button class="btn btn-success" name="action" value="confirm">Confirmar carga</button>
+                </form>
+            {% endif %}
+        </section>
+    {% endif %}
+</div>
+{% endblock %}

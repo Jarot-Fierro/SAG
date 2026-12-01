@@ -1,0 +1,39 @@
+{% extends 'index/layout.html' %}
+{% load static %}
+{% block title %}Funcionarios{% endblock %}
+{% block script %}
+    <link rel="stylesheet" href="{% static 'core/css/datatables.css' %}">
+{% endblock %}
+{% block bootstrap_scripts %}
+    <script src="{% static 'core/js/datatables.js' %}"></script>
+    <script src="{% static 'index/funcionarios_datatable.js' %}" defer></script>
+{% endblock %}
+{% block body %}
+<div class="container-fluid pb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h2 class="h4 mb-0">Funcionarios</h2>
+        <div class="d-flex flex-wrap gap-2">
+            {% if perms.formularios.add_funcionario %}
+                <a class="btn btn-primary" href="{% url 'formularios:funcionario_create' %}">Nuevo funcionario</a>
+            {% endif %}
+            {% if perms.formularios.add_funcionario and perms.formularios.change_funcionario %}
+                <a class="btn btn-outline-primary" href="{% url 'formularios:funcionarios_import' %}">Carga masiva</a>
+            {% endif %}
+        </div>
+    </div>
+    <div class="card p-3" id="funcionarios-listado">
+        {% csrf_token %}
+        <table id="funcionariosTable" class="table table-hover align-middle w-100"
+               data-url="{% url 'formularios:funcionarios_list' %}">
+            <thead><tr>
+                <th scope="col">Nombre</th>
+                <th scope="col">RUT</th>
+                <th scope="col">Establecimiento</th>
+                <th scope="col">Estado</th>
+                {% if perms.formularios.change_funcionario %}<th scope="col" data-acciones>Acciones</th>{% endif %}
+            </tr></thead>
+            <tbody></tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

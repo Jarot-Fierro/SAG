@@ -49,6 +49,31 @@ class CoreIntegrationTests(TestCase):
             self.assertEqual(self.client.get(reverse("formularios:" + name, args=[form.code])).status_code, 200)
         self.assertContains(self.client.get(reverse("formularios:index")), reverse("usuarios:list_usuario"))
 
+    def test_form_preview_bypasses_responder_rules_for_creator_only(self):
+        from django.utils import timezone
+
+        self.owner.is_superuser = False
+        self.owner.save(update_fields=["is_superuser"])
+        self.form.is_public = False
+        self.form.end_date = timezone.now() - timezone.timedelta(days=1)
+        self.form.authenticated_responder = True
+        self.form.save()
+
+        preview_url = reverse("formularios:preview_form", args=[self.form.code])
+        public_url = reverse("formularios:view_form", args=[self.form.code])
+        denied_url = reverse("formularios:403")
+        self.assertRedirects(self.client.get(preview_url), f"{reverse('usuarios:login')}?next={preview_url}",
+                             fetch_redirect_response=False)
+        self.client.force_login(self.owner)
+        self.assertContains(self.client.get(reverse("formularios:edit_form", args=[self.form.code])), preview_url)
+        preview = self.client.get(preview_url)
+        self.assertContains(preview, self.form.title)
+        self.assertNotContains(preview, reverse("formularios:submit_form", args=[self.form.code]))
+        self.assertRedirects(self.client.get(public_url), denied_url)
+
+        self.client.force_login(self.visitor)
+        self.assertRedirects(self.client.get(preview_url), denied_url)
+
     def test_visit_submission_uses_core_user_without_assigning_funcionario(self):
         self.client.force_login(self.visitor)
         self.assertEqual(self.client.get(reverse("formularios:view_forms_visits")).status_code, 200)
