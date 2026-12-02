@@ -1,11 +1,12 @@
 from django import forms
 
 from ..models.computadores import Computador
-from ..models.mantenedores import Marca, Modelo, Establecimiento, JefeTic, FuncionarioInventario, Contrato
+from ..models.mantenedores import Marca, Modelo, Establecimiento, JefeTic, FuncionarioInventario, Contrato, SistemaOperativo
 from .contratos import ContratoEquipoFormMixin
+from .ips import IpEquipoFormMixin
 
 
-class FormComputador(ContratoEquipoFormMixin, forms.ModelForm):
+class FormComputador(IpEquipoFormMixin, ContratoEquipoFormMixin, forms.ModelForm):
     numero_serie = forms.CharField(
         label='Número de Serie',
         max_length=150,
@@ -24,7 +25,7 @@ class FormComputador(ContratoEquipoFormMixin, forms.ModelForm):
         widget=forms.Select(
             attrs={'id': 'marca_computador', 'class': 'form-select tom-select'}
         ),
-        required=True,
+        required=False,
     )
     contrato = forms.ModelChoiceField(
         label='Contrato', required=True,
@@ -39,13 +40,22 @@ class FormComputador(ContratoEquipoFormMixin, forms.ModelForm):
         widget=forms.Select(
             attrs={'id': 'modelo_computador', 'class': 'form-select tom-select'}
         ),
-        required=True,
+        required=False,
     )
     formato = forms.ChoiceField(
         label='Formato del Equipo',
         choices=[('', 'Seleccione un formato'), *Computador.Formato.choices],
         widget=forms.Select(attrs={'id': 'formato_computador', 'class': 'form-select tom-select'}),
         required=True,
+    )
+    sistema_operativo = forms.ModelChoiceField(
+        label='Sistema operativo',
+        queryset=SistemaOperativo.objects.filter(is_active=True).order_by('nombre'),
+        empty_label='Seleccione un sistema operativo',
+        widget=forms.Select(attrs={
+            'id': 'sistema_operativo_computador', 'class': 'form-select tom-select',
+        }),
+        required=False,
     )
     procesador = forms.CharField(
         label='Procesador', max_length=150,
@@ -92,7 +102,7 @@ class FormComputador(ContratoEquipoFormMixin, forms.ModelForm):
     class Meta:
         model = Computador
         fields = [
-            'numero_serie', 'contrato', 'marca', 'modelo', 'formato', 'procesador',
+            'numero_serie', 'ip', 'contrato', 'marca', 'modelo', 'formato', 'sistema_operativo', 'procesador',
             'memoria_ram_gb', 'almacenamiento', 'tarjeta_grafica', 'observacion',
         ]
 

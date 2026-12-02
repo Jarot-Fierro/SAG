@@ -3,7 +3,7 @@ from django.contrib import admin
 from core.standard.admin import StandardAdmin
 from ..models.mantenedores import (
     Contrato, Establecimiento, Ips, JefeTic, Marca, Modelo, Propietario,
-    TipoProducto, FuncionarioInventario,
+    TipoProducto, FuncionarioInventario, SistemaOperativo,
 )
 
 
@@ -34,6 +34,15 @@ class ModeloAdmin(StandardAdmin):
     ordering = ('nombre',)
     autocomplete_fields = ('marca',)
     list_select_related = ('marca', 'establecimiento')
+
+
+@admin.register(SistemaOperativo)
+class SistemaOperativoAdmin(StandardAdmin):
+    list_display = ('id', 'nombre', 'establecimiento')
+    search_fields = ('nombre',)
+    list_filter = ('establecimiento', 'is_active')
+    list_display_links = ('nombre',)
+    ordering = ('nombre',)
 
 
 @admin.register(Establecimiento)

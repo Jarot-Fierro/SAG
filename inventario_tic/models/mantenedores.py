@@ -61,6 +61,18 @@ class Modelo(StandardModelEstablishment):
         return self.nombre
 
 
+class SistemaOperativo(StandardModelEstablishment):
+    nombre = models.CharField(max_length=100, verbose_name='Nombre del sistema operativo')
+
+    class Meta:
+        verbose_name = 'Sistema operativo'
+        verbose_name_plural = 'Sistemas operativos'
+        ordering = ['nombre']
+
+    def __str__(self):
+        return self.nombre
+
+
 class Propietario(StandardModelEstablishment):
     nombre = models.CharField(max_length=100, verbose_name='Nombre del Propietario')
 
@@ -139,6 +151,19 @@ class Contrato(StandardModelEstablishment):
 
 
 class Ips(StandardModelEstablishment):
+    def save(self, *args, **kwargs):
+        from django.db import router, transaction
+
+        using = kwargs.get('using') or router.db_for_write(type(self), instance=self)
+        kwargs['using'] = using
+        with transaction.atomic(using=using):
+            if self.pk:
+                type(self).objects.using(using).select_for_update().get(pk=self.pk)
+                if (self.computador.using(using).exists()
+                        or self.impresora.using(using).exists()):
+                    self.asignado = True
+            return super().save(*args, **kwargs)
+
     ip = models.GenericIPAddressField(
         unique=True,
         protocol='IPv4',

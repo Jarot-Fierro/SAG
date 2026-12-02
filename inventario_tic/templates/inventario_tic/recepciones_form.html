@@ -1,0 +1,60 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block sidebar %}{% include 'inventario_tic/sidebar.html' %}{% endblock %}
+{% block title %}{{ title }}{% endblock %}
+{% block buttons %}
+    <a href="{% url 'inventario_tic:recepcion_producto_list' %}" class="btn btn-sm btn-secondary">Volver</a>
+{% endblock %}
+{% block scripts %}
+    <script src="{% static 'inventario_tic/js/recepciones_form.js' %}"></script>
+{% endblock %}
+{% block content %}
+    <div class="card mx-2 mb-4"><div class="card-body">
+        {% if recepcion %}
+            <dl class="row">
+                <dt class="col-sm-3">Producto recibido</dt><dd class="col-sm-9">{{ recepcion.producto }}</dd>
+                <dt class="col-sm-3">Contrato</dt><dd class="col-sm-9">{{ recepcion.contrato|default:'Sin contrato' }}</dd>
+                <dt class="col-sm-3">Fecha de llegada</dt><dd class="col-sm-9">{{ recepcion.created_at|date:'d/m/Y H:i' }}</dd>
+                <dt class="col-sm-3">Registrado por</dt><dd class="col-sm-9">{{ recepcion.created_by }}</dd>
+                <dt class="col-sm-3">Cantidad recibida</dt><dd class="col-sm-9">{{ recepcion.cantidad_inicial }}</dd>
+                <dt class="col-sm-3">Cantidad registrada</dt><dd class="col-sm-9">{{ recepcion.cantidad_registrada }}</dd>
+                {% if recepcion.observacion %}
+                    <dt class="col-sm-3">Observación</dt><dd class="col-sm-9">{{ recepcion.observacion|linebreaksbr }}</dd>
+                {% endif %}
+            </dl>
+        {% endif %}
+        <form method="post">
+            {% csrf_token %}
+            {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+            <div class="row">
+                {% for field in form %}
+                    {% if field.is_hidden %}
+                        {{ field }}{{ field.errors }}
+                    {% else %}
+                        <div class="mb-3 {% if field.name == 'observacion' or field.name == 'motivo' %}col-12{% else %}col-md-6{% endif %}">
+                            <label for="{{ field.id_for_label }}" class="form-label fw-bold">{{ field.label }}{% if field.field.required %} *{% endif %}</label>
+                            {{ field }}
+                            {% for error in field.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                        </div>
+                    {% endif %}
+                {% endfor %}
+            </div>
+            <div class="d-flex justify-content-end gap-2">
+                <a href="{% url 'inventario_tic:recepcion_producto_list' %}" class="btn btn-secondary">Cancelar</a>
+                <button type="submit" class="btn btn-primary">{% if recepcion %}Guardar reajuste{% else %}Registrar llegada{% endif %}</button>
+            </div>
+        </form>
+    </div></div>
+    {% if recepcion %}
+        <div class="card mx-2"><div class="card-body">
+            <h5>Historial de reajustes</h5>
+            <div class="table-responsive"><table class="table table-striped">
+                <thead><tr><th>Fecha</th><th>Usuario</th><th>Cantidad anterior</th><th>Nueva cantidad</th><th>Motivo</th></tr></thead>
+                <tbody>{% for ajuste in ajustes %}
+                    <tr><td>{{ ajuste.created_at|date:'d/m/Y H:i' }}</td><td>{{ ajuste.created_by }}</td>
+                        <td>{{ ajuste.cantidad_anterior }}</td><td>{{ ajuste.cantidad_nueva }}</td><td>{{ ajuste.motivo|linebreaksbr }}</td></tr>
+                {% empty %}<tr><td colspan="5" class="text-muted">Sin reajustes registrados.</td></tr>{% endfor %}</tbody>
+            </table></div>
+        </div></div>
+    {% endif %}
+{% endblock %}

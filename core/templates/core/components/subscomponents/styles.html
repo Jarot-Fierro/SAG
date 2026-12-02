@@ -2,15 +2,13 @@
 <!--begin::Accessibility Features-->
 <!-- Skip links will be dynamically added by accessibility.js -->
 <meta name="supported-color-schemes" content="light dark"/>
-<link rel="preload" href="{% static 'core/css/adminlte.css' %}" as="style"/>
+<link rel="preload" href="{% static 'core/libs/adminlte4/css/adminlte.css' %}" as="style"/>
 <!--end::Accessibility Features-->
-<link rel="stylesheet" href="{% static 'core/css/datatables.css' %}">
+<link rel="stylesheet" href="{% static 'core/libs/datatables/css/datatables.css' %}">
 <!--begin::Fonts-->
 <link
         rel="stylesheet"
-        href="https://cdn.jsdelivr.net/npm/@fontsource/source-sans-3@5.0.12/index.css"
-        integrity="sha256-tXJfXfp6Ewt1ilPzLDtQnJV4hclT9XuaZUKyUvmyr+Q="
-        crossorigin="anonymous"
+        href="{% static 'core/libs/source-sans-3/index.css' %}"
         media="print"
         onload="this.media = 'all'"
 />
@@ -19,50 +17,45 @@
 <!--begin::Third Party Plugin(OverlayScrollbars)-->
 <link
         rel="stylesheet"
-        href="https://cdn.jsdelivr.net/npm/overlayscrollbars@2.11.0/styles/overlayscrollbars.min.css"
-        crossorigin="anonymous"
+        href="{% static 'core/libs/overlayscrollbars/overlayscrollbars.min.css' %}"
 />
 <!--end::Third Party Plugin(OverlayScrollbars)-->
 
 <!--begin::Third Party Plugin(Bootstrap Icons)-->
 <link
         rel="stylesheet"
-        href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.1/font/bootstrap-icons.min.css"
-        crossorigin="anonymous"
+        href="{% static 'core/libs/bootstrap-icons/bootstrap-icons.min.css' %}"
 />
 <!--end::Third Party Plugin(Bootstrap Icons)-->
 
 <!--begin::Required Plugin(AdminLTE)-->
-<link rel="stylesheet" href="{% static 'core/css/adminlte.css' %}"/>
+<link rel="stylesheet" href="{% static 'core/libs/adminlte4/css/adminlte.css' %}"/>
+<link rel="stylesheet" href="{% static 'core/libs/adminlte4/css/adminlte-colors.min.css' %}"/>
 <!--end::Required Plugin(AdminLTE)-->
 
-<link rel="stylesheet" href="{% static 'core/css/sweetalert2.min.css' %}">
+<link rel="stylesheet" href="{% static 'core/libs/sweetalert2/css/sweetalert2.min.css' %}">
 
 <!-- apexcharts -->
 <link
         rel="stylesheet"
-        href="https://cdn.jsdelivr.net/npm/apexcharts@3.37.1/dist/apexcharts.css"
-        integrity="sha256-4MX+61mt9NVvvuPjUWdUdyfZfxSB1/Rf9WtqRHgG5S0="
-        crossorigin="anonymous"
+        href="{% static 'core/libs/apexcharts/apexcharts.css' %}"
 />
 
 <!-- jsvectormap -->
 <link
         rel="stylesheet"
-        href="https://cdn.jsdelivr.net/npm/jsvectormap@1.5.3/dist/css/jsvectormap.min.css"
-        integrity="sha256-+uGLJmmTKOqBr+2E6KDYs/NRsHxSkONXFHUL0fy2O/4="
-        crossorigin="anonymous"
+        href="{% static 'core/libs/jsvectormap/jsvectormap.min.css' %}"
 />
 
-<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0/dist/css/select2.min.css" rel="stylesheet"/>
+<link href="{% static 'core/libs/select2/select2.min.css' %}" rel="stylesheet"/>
 <link rel="stylesheet"
-      href="https://cdn.jsdelivr.net/npm/select2-bootstrap-5-theme@1.3.0/dist/select2-bootstrap-5-theme.min.css"/>
+      href="{% static 'core/libs/select2-bootstrap-5-theme/select2-bootstrap-5-theme.min.css' %}"/>
 
 
 <!-- Tom Select -->
 <!-- Tom Select - Bootstrap 5 -->
 <link
-        href="{% static 'core/css/tom-select.bootstrap5.min.css' %}"
+        href="{% static 'core/libs/tom-select/css/tom-select.bootstrap5.min.css' %}"
         rel="stylesheet"
 >
 <link rel="stylesheet" href="{% static 'core/css/style.css' %}">

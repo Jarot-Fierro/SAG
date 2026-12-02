@@ -3,32 +3,30 @@
 <!--begin::Script-->
 <!--begin::Third Party Plugin(OverlayScrollbars)-->
 <script
-        src="https://cdn.jsdelivr.net/npm/overlayscrollbars@2.11.0/browser/overlayscrollbars.browser.es6.min.js"
-        crossorigin="anonymous"
+        src="{% static 'core/libs/overlayscrollbars/overlayscrollbars.browser.es6.min.js' %}"
 ></script>
 <!--end::Third Party Plugin(OverlayScrollbars)--><!--begin::Required Plugin(popperjs for Bootstrap 5)-->
 <script
-        src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.11.8/dist/umd/popper.min.js"
-        crossorigin="anonymous"
+        src="{% static 'core/libs/popper/popper.min.js' %}"
 ></script>
 <!--end::Required Plugin(popperjs for Bootstrap 5)-->
-<!-- Bootstrap se incluye en core/js/datatables.js; cargarlo una sola vez. -->
+<!-- Bootstrap se incluye en core/libs/datatables/js/datatables.js; cargarlo una sola vez. -->
 
-<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0/dist/js/select2.min.js"></script>
-<script src="https://unpkg.com/htmx.org@1.9.12"></script>
-<script src="{% static 'core/js/sweetalert2.all.min.js' %}"></script>
+<script src="{% static 'core/libs/jquery/jquery-3.7.1.min.js' %}"></script>
+<script src="{% static 'core/libs/select2/select2.min.js' %}"></script>
+<script src="{% static 'core/libs/htmx/htmx.min.js' %}"></script>
+<script src="{% static 'core/libs/sweetalert2/js/sweetalert2.all.min.js' %}"></script>
 
 <!--begin::Required Plugin(AdminLTE)-->
-<script src="{% static 'core/js/adminlte.js' %}"></script>
+<script src="{% static 'core/libs/adminlte4/js/adminlte.js' %}"></script>
 <!--end::Required Plugin(AdminLTE)--><!--begin::OverlayScrollbars Configure-->
 <script src="{% static 'core/js/validation_forms.js' %}"></script>
-<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+<script src="{% static 'core/libs/flatpickr/flatpickr.min.js' %}"></script>
 <!-- Data Table -->
-<script src="{% static 'core/js/datatables.js' %}"></script>
+<script src="{% static 'core/libs/datatables/js/datatables.js' %}"></script>
 
 <!-- Tom Select -->
-<script src="{% static 'core/js/tom-select.complete.min.js' %}"></script>
+<script src="{% static 'core/libs/tom-select/js/tom-select.complete.min.js' %}"></script>
 <script>
     const SELECTOR_SIDEBAR_WRAPPER = '.sidebar-wrapper';
     const Default = {

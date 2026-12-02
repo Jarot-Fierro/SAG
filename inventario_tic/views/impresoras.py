@@ -1,3 +1,4 @@
+from .ips import IpEquipoViewMixin
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.db.models import Q
@@ -27,7 +28,7 @@ class ImpresoraListView(LoginRequiredMixin, TemplateView):
     template_name = 'inventario_tic/impresoras_list.html'
     columns = (
         'numero_serie', 'hh', 'marca__nombre', 'modelo__nombre',
-        'imprime_color', 'tiene_ethernet', 'tiene_wifi', 'toner', 'departamento__nombre', 'observacion',
+        'imprime_color', 'tiene_ethernet', 'tiene_wifi', 'toner', 'departamento__nombre', 'observacion', 'ip__ip',
     )
 
     def __init__(self, *args, **kwargs):
@@ -87,7 +88,7 @@ class ImpresoraListView(LoginRequiredMixin, TemplateView):
         return context
 
 
-class ImpresoraCreateView(StandardCreateView):
+class ImpresoraCreateView(IpEquipoViewMixin, StandardCreateView):
     def get_form_kwargs(self):
         kwargs = super().get_form_kwargs()
         kwargs['request'] = self.request
@@ -108,7 +109,7 @@ class ImpresoraCreateView(StandardCreateView):
         return context
 
 
-class ImpresoraUpdateView(StandardUpdateView):
+class ImpresoraUpdateView(IpEquipoViewMixin, StandardUpdateView):
     def get_form_kwargs(self):
         kwargs = super().get_form_kwargs()
         kwargs['request'] = self.request

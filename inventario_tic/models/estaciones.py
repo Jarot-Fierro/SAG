@@ -3,7 +3,7 @@ from django.db import models
 
 
 class AsignacionEstacion(models.Model):
-    """Registro inmutable de una entrega; el acta conserva los datos originales."""
+    """Registro de una entrega; el acta conserva los datos originales."""
 
     establecimiento = models.ForeignKey('core.Establecimiento', on_delete=models.PROTECT)
     destino = models.ForeignKey('inventario_tic.Establecimiento', on_delete=models.PROTECT)
@@ -19,7 +19,7 @@ class AsignacionEstacion(models.Model):
 
 
 class ProductoAsignadoEstacion(models.Model):
-    asignacion = models.ForeignKey(AsignacionEstacion, on_delete=models.PROTECT, related_name='productos')
+    asignacion = models.ForeignKey(AsignacionEstacion, on_delete=models.CASCADE, related_name='productos')
     producto = models.ForeignKey('inventario_tic.Producto', on_delete=models.PROTECT)
     cantidad = models.PositiveIntegerField()
 

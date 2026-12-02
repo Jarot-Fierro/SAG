@@ -86,6 +86,14 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         },
         {
+            data: "equipo_asignado",
+            title: "Equipo asignado",
+            defaultContent: "",
+            render: function (data) {
+                return escapeHtml(data || 'Sin equipo asignado');
+            }
+        },
+        {
             data: "observacion",
             title: "Observación",
             defaultContent: "",

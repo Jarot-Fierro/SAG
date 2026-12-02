@@ -102,6 +102,10 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         },
         {
+            data: 'ip__ip', title: 'Dirección IP', defaultContent: '',
+            render: data => escapeHtml(data || 'Sin IP asignada')
+        },
+        {
             data: null,
             title: "Acciones",
             defaultContent: "",

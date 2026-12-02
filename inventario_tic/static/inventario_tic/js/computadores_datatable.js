@@ -67,6 +67,7 @@ document.addEventListener('DOMContentLoaded', function () {
         {data: 'observacion', title: 'Observación', defaultContent: '', render: function (data) { return escapeHtml(data ?? ''); }},
         {data: 'establecimiento_mantenedor__nombre', title: 'Establecimiento destino', defaultContent: '', render: data => escapeHtml(data ?? '')},
         {data: 'responsable', title: 'Responsable', defaultContent: '', render: data => escapeHtml(data ?? '')},
+        {data: 'ip__ip', title: 'Dirección IP', defaultContent: '', render: data => escapeHtml(data || 'Sin IP asignada')},
         {
             data: null,
             title: "Acciones",

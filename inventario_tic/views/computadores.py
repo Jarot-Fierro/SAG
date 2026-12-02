@@ -1,3 +1,4 @@
+from .ips import IpEquipoViewMixin
 from .contratos import ContratoEquipoViewMixin
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
@@ -30,7 +31,7 @@ class ComputadorListView(LoginRequiredMixin, TemplateView):
     columns = (
         'codigo_inventario', 'numero_serie', 'marca__nombre', 'modelo__nombre',
         'formato', 'procesador', 'memoria_ram_gb', 'almacenamiento',
-        'tarjeta_grafica', 'observacion', 'establecimiento_mantenedor__nombre', 'responsable__nombre',
+        'tarjeta_grafica', 'observacion', 'establecimiento_mantenedor__nombre', 'responsable__nombre', 'ip__ip',
     )
 
     def post(self, request, *args, **kwargs):
@@ -91,7 +92,7 @@ class ComputadorListView(LoginRequiredMixin, TemplateView):
         return context
 
 
-class ComputadorCreateView(ContratoEquipoViewMixin, StandardCreateView):
+class ComputadorCreateView(IpEquipoViewMixin, ContratoEquipoViewMixin, StandardCreateView):
     template_name = 'inventario_tic/computadores_form.html'
     model = Computador
     form_class = FormComputador
@@ -107,7 +108,7 @@ class ComputadorCreateView(ContratoEquipoViewMixin, StandardCreateView):
         return context
 
 
-class ComputadorUpdateView(ContratoEquipoViewMixin, StandardUpdateView):
+class ComputadorUpdateView(IpEquipoViewMixin, ContratoEquipoViewMixin, StandardUpdateView):
     template_name = 'inventario_tic/computadores_form.html'
     model = Computador
     form_class = FormComputador

@@ -16,11 +16,11 @@ class Monitor(StandardModelEstablishment):
     )
     marca = models.ForeignKey(
         'inventario_tic.Marca', on_delete=models.PROTECT,
-        related_name='monitores', verbose_name='Marca',
+        related_name='monitores', verbose_name='Marca', null=True, blank=True,
     )
     modelo = models.ForeignKey(
         'inventario_tic.Modelo', on_delete=models.PROTECT,
-        related_name='monitores', verbose_name='Modelo',
+        related_name='monitores', verbose_name='Modelo', null=True, blank=True,
     )
     pulgadas = models.DecimalField(
         max_digits=4, decimal_places=1, null=True, blank=True,

@@ -4,6 +4,7 @@ from .views import mantenedores
 from .views import dashboard
 from .views import asignados
 from .views import estaciones
+from .views import recepciones
 from .views.celulares import (
     CelularListView,
     CelularCreateView,
@@ -28,6 +29,9 @@ from .views.computadores import (
 app_name = 'inventario_tic'
 
 urlpatterns = [
+    path('recepciones/', recepciones.listado, name='recepcion_producto_list'),
+    path('recepciones/crear/', recepciones.crear, name='recepcion_producto_create'),
+    path('recepciones/<int:pk>/reajustar/', recepciones.reajustar, name='recepcion_producto_ajuste'),
     path('dashboard/', dashboard.dashboard, name='dashboard'),
     path('dashboard/datos/', dashboard.datos, name='dashboard_datos'),
     path('asignados/', asignados.listado, name='asignados_list'),

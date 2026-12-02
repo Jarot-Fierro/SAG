@@ -1,9 +1,10 @@
 from django.db import models
 
 from core.standard.models import StandardModelEstablishment
+from .ip_equipo import IpEquipoMixin
 
 
-class Impresora(StandardModelEstablishment):
+class Impresora(IpEquipoMixin, StandardModelEstablishment):
     contrato = models.ForeignKey('inventario_tic.Contrato', on_delete=models.PROTECT,
                                  null=True, blank=True, related_name='impresoras', verbose_name='Contrato')
     numero_serie = models.CharField(
@@ -14,6 +15,7 @@ class Impresora(StandardModelEstablishment):
     hh = models.CharField(
         max_length=150,
         verbose_name='HH',
+        blank=True,
     )
     marca = models.ForeignKey(
         'inventario_tic.Marca',

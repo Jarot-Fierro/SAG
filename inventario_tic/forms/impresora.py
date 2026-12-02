@@ -4,9 +4,10 @@ from core.models.unidad_organizacional import UnidadOrganizacional
 from ..models.impresoras import Impresora
 from ..models.mantenedores import Marca, Modelo, Contrato
 from .contratos import ContratoEquipoFormMixin
+from .ips import IpEquipoFormMixin
 
 
-class FormImpresora(ContratoEquipoFormMixin, forms.ModelForm):
+class FormImpresora(IpEquipoFormMixin, ContratoEquipoFormMixin, forms.ModelForm):
     numero_serie = forms.CharField(
         label='Número de Serie', max_length=150, required=True,
         widget=forms.TextInput(attrs={
@@ -15,7 +16,7 @@ class FormImpresora(ContratoEquipoFormMixin, forms.ModelForm):
         }),
     )
     hh = forms.CharField(
-        label='HH', max_length=150, required=True,
+        label='HH', max_length=150, required=False,
         widget=forms.TextInput(attrs={
             'id': 'hh_impresora', 'class': 'form-control',
             'placeholder': 'HH', 'maxlength': '150',
@@ -76,7 +77,7 @@ class FormImpresora(ContratoEquipoFormMixin, forms.ModelForm):
     class Meta:
         model = Impresora
         fields = [
-            'numero_serie', 'contrato', 'hh', 'marca', 'modelo', 'imprime_color',
+            'numero_serie', 'ip', 'contrato', 'hh', 'marca', 'modelo', 'imprime_color',
             'tiene_ethernet', 'tiene_wifi', 'toner', 'departamento', 'observacion',
         ]
 

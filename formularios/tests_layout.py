@@ -35,7 +35,7 @@ class FormLayoutTests(SimpleTestCase):
         self.assertEqual(html.count('class="app-header'), 1)
         self.assertNotIn('id="mainNavbar"', html)
         self.assertNotIn('lib/bootstrap.bundle.js', html)
-        self.assertEqual(html.count('src="/static/core/js/datatables.js"'), 1)
+        self.assertEqual(html.count('src="/static/core/libs/datatables/js/datatables.js"'), 1)
         self.assertIn('formularios/form.js', html)
         self.assertIn('formularios/common.js', html)
 
@@ -56,7 +56,7 @@ class FormLayoutTests(SimpleTestCase):
                     self.assertEqual(html.count('formularios/common.js'), 1)
                     self.assertNotIn('formularios/ui.js', html)
                     self.assertNotIn('lib/bootstrap.bundle.js', html)
-                    self.assertEqual(html.count('src="/static/core/js/datatables.js"'), 1)
+                    self.assertEqual(html.count('src="/static/core/libs/datatables/js/datatables.js"'), 1)
 
     def test_token_email_does_not_inherit_application_navigation_or_scripts(self):
         html = self.render_page('formularios/emails/token_email.html', False)
@@ -129,7 +129,7 @@ class FormLayoutTests(SimpleTestCase):
                     self.assertIsNotNone(finders.find(source.removeprefix('/static/')), source)
                 self.assertEqual(sources.count('/static/formularios/common.js'), 1)
                 self.assertEqual(sources.count('/static/formularios/session_timeout.js'), 1)
-                self.assertEqual(sources.count('/static/core/js/datatables.js'), 1)
+                self.assertEqual(sources.count('/static/core/libs/datatables/js/datatables.js'), 1)
                 if page_script:
                     path = '/static/formularios/' + page_script
                     self.assertIn(path, sources)

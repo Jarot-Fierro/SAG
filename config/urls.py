@@ -67,6 +67,7 @@ def funcionarios(request):
 
 
 urlpatterns = [
+    path('convenios-aps/', include('convenios_aps.urls')),
     path('admin/', admin.site.urls),
     path('funcionarios/v1/', funcionarios, name='funcionarios'),
     path("select2/", include("django_select2.urls")),

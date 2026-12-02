@@ -53,6 +53,7 @@
                             <th>Gateway</th>
                             <th>VLAN</th>
                             <th>Estado</th>
+                            <th>Equipo asignado</th>
                             <th>Observación</th>
                             <th class="text-center">Acciones</th>
                         </tr>
@@ -71,6 +72,6 @@
         const urlEditarIps = "{{ edit_url_template }}";
         const urlEliminarIps = "{{ delete_url_template }}";
     </script>
-    <script src="{% static 'inventario_tic/js/ips_datatable.js' %}"></script>
+    <script src="{% static 'inventario_tic/js/ips_datatable.js' %}?v=20261202-equipo"></script>
     <script src="{% static 'inventario_tic/js/ips_modal.js' %}"></script>
 {% endblock %}

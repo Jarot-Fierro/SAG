@@ -1,4 +1,4 @@
-/* Extracted without modifications from core/static/core/js/datatables.js.
+/* Extracted without modifications from core/static/core/libs/datatables/js/datatables.js.
  * Bootstrap 5.3.8 including Popper; upstream MIT license is preserved below.
  * Update this file from the same source when core upgrades Bootstrap. */
 /*!

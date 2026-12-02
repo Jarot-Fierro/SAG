@@ -100,7 +100,7 @@
 
 {% block scripts %}
     {% if form.modelos_por_marca %}{{ form.modelos_por_marca|json_script:'computadores-modelos' }}{% endif %}
-    <script src="{% static 'inventario_tic/js/computadores_form.js' %}?v=20261123-recepcion-2"></script>
+    <script src="{% static 'inventario_tic/js/computadores_form.js' %}?v=20261202-ip"></script>
     {% if funcionario_form %}
         <script src="{% static 'inventario_tic/js/computadores_funcionario_modal.js' %}"></script>
     {% endif %}

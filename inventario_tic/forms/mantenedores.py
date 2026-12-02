@@ -231,6 +231,11 @@ class FormIps(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        if self.instance.pk and (
+            self.instance.computador.exists() or self.instance.impresora.exists()
+        ):
+            self.fields['asignado'].disabled = True
+            self.fields['asignado'].help_text = 'La IP se libera desde el equipo que la utiliza.'
 
 
 class FormJefeTic(forms.ModelForm):

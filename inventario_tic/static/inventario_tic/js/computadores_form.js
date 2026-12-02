@@ -3,6 +3,7 @@ document.addEventListener('DOMContentLoaded', function () {
         document.querySelectorAll('.tom-select').forEach((el) => {
             if (!el.tomselect) {
                 new TomSelect(el, {
+                    ...(el.name === 'ip' ? {plugins: ['clear_button'], allowEmptyOption: true} : {}),
                     render: {
                         no_results: function () {
                             return '<div class="no-results">No se encontraron resultados</div>';

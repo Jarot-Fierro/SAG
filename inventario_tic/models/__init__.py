@@ -5,5 +5,6 @@ from .mantenedores import Marca, Modelo, Propietario, JefeTic, Contrato, Ips, Es
 from .monitores import Monitor
 from .productos import Producto
 
-from .mantenedores import FuncionarioInventario
+from .mantenedores import FuncionarioInventario, SistemaOperativo
 from .estaciones import AsignacionEstacion, ProductoAsignadoEstacion
+from .recepciones import RecepcionProducto, AjusteRecepcionProducto

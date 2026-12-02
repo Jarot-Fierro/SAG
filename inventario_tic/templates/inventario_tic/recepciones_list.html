@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block sidebar %}{% include 'inventario_tic/sidebar.html' %}{% endblock %}
+{% block title %}{{ title }}{% endblock %}
+{% block buttons %}
+    <a href="{% url 'inventario_tic:recepcion_producto_create' %}" class="btn btn-sm btn-primary">
+        <i class="bi bi-plus-circle me-1"></i>Registrar llegada
+    </a>
+{% endblock %}
+{% block content %}
+    <div class="card mx-2">
+        <div class="card-body">
+            {% csrf_token %}
+            <div class="table-responsive">
+                <table id="recepcionesTable" class="table table-striped table-hover w-100">
+                    <thead><tr><th>ID</th><th>Fecha</th><th>Producto recibido</th><th>Contrato</th>
+                        <th>Cantidad recibida</th><th>Cantidad registrada</th><th>Acciones</th></tr></thead>
+                </table>
+            </div>
+        </div>
+    </div>
+{% endblock %}
+{% block scripts %}
+    <script src="{% static 'inventario_tic/js/recepciones_datatable.js' %}"></script>
+{% endblock %}

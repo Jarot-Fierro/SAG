@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}{{ title }}{% endblock %}
+{% block sidebar %}{% include 'convenios_aps/sidebar.html' %}{% endblock %}
+{% block buttons %}<a href="{{ create_url }}" class="btn btn-primary btn-sm"><i class="bi bi-plus-circle me-1"></i>Nuevo registro</a>{% endblock %}
+{% block content %}
+<div class="card table-responsive m-2 p-0">
+{% csrf_token %}
+<table id="tipo_convenioTable" class="table display w-100" data-url-edit="{{ edit_url_template }}" data-url-delete="{{ delete_url_template }}">
+<thead><tr><th>Nombre</th><th>Acciones</th></tr></thead><tbody></tbody></table>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'convenios_aps/js/tipo_convenio_datatable.js' %}"></script>
+<script src="{% static 'convenios_aps/js/tipo_convenio_modal.js' %}"></script>
+{% endblock %}

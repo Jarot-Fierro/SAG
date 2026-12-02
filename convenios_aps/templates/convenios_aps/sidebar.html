@@ -1,0 +1,57 @@
+{% with current=request.resolver_match.url_name|default:'' %}
+    <li class="nav-item{% if 'tipo_convenio_' in current or 'tipo_establecimiento_' in current or 'unidad_operativa_' in current or 'archivo_' in current %} menu-open{% endif %}"
+        data-menu-id="mantenedores">
+        <a href="#"
+           class="nav-link{% if 'tipo_convenio_' in current or 'tipo_establecimiento_' in current or 'unidad_operativa_' in current or 'archivo_' in current %} active{% endif %}"
+           aria-expanded="{% if 'tipo_convenio_' in current or 'tipo_establecimiento_' in current or 'unidad_operativa_' in current or 'archivo_' in current %}true{% else %}false{% endif %}">
+            <i class="nav-icon bi bi-gear-fill"></i>
+            <p>
+                Mantenedores
+                <i class="nav-arrow bi bi-chevron-right"></i>
+            </p>
+        </a>
+        <ul class="nav nav-treeview">
+            <li class="nav-item">
+                <a href="{% url 'convenios_aps:tipo_convenio_list' %}"
+                   class="nav-link{% if 'tipo_convenio_' in current %} active{% endif %}"
+                        {% if 'tipo_convenio_' in current %} aria-current="page"{% endif %}>
+                    <i class="nav-icon bi bi-tags"></i>
+                    <p>Tipos de convenio APS</p>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="{% url 'convenios_aps:tipo_establecimiento_list' %}"
+                   class="nav-link{% if 'tipo_establecimiento_' in current %} active{% endif %}"
+                        {% if 'tipo_establecimiento_' in current %} aria-current="page"{% endif %}>
+                    <i class="nav-icon bi bi-buildings"></i>
+                    <p>Tipos de establecimiento</p>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="{% url 'convenios_aps:unidad_operativa_list' %}"
+                   class="nav-link{% if 'unidad_operativa_' in current %} active{% endif %}"
+                        {% if 'unidad_operativa_' in current %} aria-current="page"{% endif %}>
+                    <i class="nav-icon bi bi-diagram-3"></i>
+                    <p>Unidades operativas</p>
+                </a>
+            </li>
+            <li class="nav-item">
+                <a href="{% url 'convenios_aps:archivo_list' %}"
+                   class="nav-link{% if 'archivo_' in current %} active{% endif %}"{% if 'archivo_' in current %}
+                   aria-current="page"{% endif %}>
+                    <i class="nav-icon bi bi-folder2-open"></i>
+                    <p>Archivos de convenios APS</p>
+                </a>
+            </li>
+        </ul>
+    </li>
+
+    <li class="nav-item">
+        <a href="{% url 'convenios_aps:convenio_list' %}"
+           class="nav-link{% if 'convenio_' == current|slice:':9' %} active{% endif %}"
+                {% if 'convenio_' == current|slice:':9' %} aria-current="page"{% endif %}>
+            <i class="nav-icon bi bi-file-earmark-text"></i>
+            <p>Convenios APS</p>
+        </a>
+    </li>
+{% endwith %}

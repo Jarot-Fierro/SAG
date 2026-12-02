@@ -1,7 +1,8 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
-from django.db.models import Q
+from django.db.models import Case, CharField, Q, Value, When
+from django.db.models.functions import Concat
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
 from django.urls import reverse_lazy
@@ -786,6 +787,18 @@ class IpsListView(LoginRequiredMixin, TemplateView):
         else:
             queryset = Ips.objects.filter(is_active=True)
 
+        queryset = queryset.annotate(equipo_asignado=Case(
+            When(computador__isnull=False, then=Concat(
+                Value('Computador: '), 'computador__codigo_inventario',
+                Value(' / Serie: '), 'computador__numero_serie', output_field=CharField(),
+            )),
+            When(impresora__isnull=False, then=Concat(
+                Value('Impresora: '), 'impresora__numero_serie', output_field=CharField(),
+            )),
+            When(asignado=True, then=Value('Reservada sin equipo vinculado')),
+            default=Value('Sin equipo asignado'), output_field=CharField(),
+        ))
+
         segmento = request.POST.get('segmento', '').strip() or request.GET.get('segmento', '').strip()
         if segmento:
             prefix = segmento.replace('.x', '.')
@@ -802,7 +815,8 @@ class IpsListView(LoginRequiredMixin, TemplateView):
                 Q(mascara__icontains=search) |
                 Q(gateway__icontains=search) |
                 Q(vlan__icontains=search) |
-                Q(observacion__icontains=search)
+                Q(observacion__icontains=search) |
+                Q(equipo_asignado__icontains=search)
             )
 
         columnas = {
@@ -812,7 +826,8 @@ class IpsListView(LoginRequiredMixin, TemplateView):
             3: 'gateway',
             4: 'vlan',
             5: 'asignado',
-            6: 'observacion',
+            6: 'equipo_asignado',
+            7: 'observacion',
         }
 
         order_index = _as_int(request.POST.get('order[0][column]'), 1)
@@ -828,7 +843,7 @@ class IpsListView(LoginRequiredMixin, TemplateView):
             queryset = queryset[start:start + length]
 
         data = list(queryset.values(
-            'id', 'ip', 'mascara', 'gateway', 'vlan', 'asignado', 'observacion'
+            'id', 'ip', 'mascara', 'gateway', 'vlan', 'asignado', 'equipo_asignado', 'observacion'
         ))
 
         return JsonResponse({

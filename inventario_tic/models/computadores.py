@@ -2,9 +2,10 @@ from django.core.validators import MinValueValidator
 from django.db import models, transaction, router
 
 from core.standard.models import StandardModelEstablishment
+from .ip_equipo import IpEquipoMixin
 
 
-class Computador(StandardModelEstablishment):
+class Computador(IpEquipoMixin, StandardModelEstablishment):
     contrato = models.ForeignKey('inventario_tic.Contrato', on_delete=models.PROTECT,
                                  null=True, blank=True, related_name='computadores', verbose_name='Contrato')
     class Formato(models.TextChoices):
@@ -32,17 +33,27 @@ class Computador(StandardModelEstablishment):
         on_delete=models.PROTECT,
         related_name='computadores',
         verbose_name='Marca',
+        null=True, blank=True,
     )
     modelo = models.ForeignKey(
         'inventario_tic.Modelo',
         on_delete=models.PROTECT,
         related_name='computadores',
         verbose_name='Modelo',
+        null=True, blank=True,
     )
     formato = models.CharField(
         max_length=20,
         choices=Formato.choices,
         verbose_name='Formato del Equipo',
+    )
+    sistema_operativo = models.ForeignKey(
+        'inventario_tic.SistemaOperativo',
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name='computadores',
+        verbose_name='Sistema operativo',
     )
     procesador = models.CharField(
         max_length=150,

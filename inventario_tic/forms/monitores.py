@@ -24,7 +24,7 @@ class FormMonitor(ContratoEquipoFormMixin, forms.ModelForm):
         widget=forms.Select(
             attrs={'id': 'marca_monitor', 'class': 'form-select tom-select'}
         ),
-        required=True,
+        required=False,
     )
     contrato = forms.ModelChoiceField(
         label='Contrato', required=True,
@@ -39,7 +39,7 @@ class FormMonitor(ContratoEquipoFormMixin, forms.ModelForm):
         widget=forms.Select(
             attrs={'id': 'modelo_monitor', 'class': 'form-select tom-select'}
         ),
-        required=True,
+        required=False,
     )
     pulgadas = forms.DecimalField(
         label='Tamaño en Pulgadas',
