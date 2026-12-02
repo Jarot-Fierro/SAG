@@ -12,11 +12,15 @@ $(document).ready(function () {
 
     table = $table.DataTable({
         paging: true,
-        pageLength: 20,
+        pageLength: 10,
         lengthChange: true,
-        lengthMenu: [[10, 20, 50, 100, -1], [10, 20, 50, 100, "Todos"]],
+        lengthMenu: [10, 25, 50, 100],
         searching: true,
-        ordering: true,
+        ordering: {
+            indicators: false,
+            handler: false
+        },
+        columnControl: ['order'],
         info: true,
         autoWidth: false,
         responsive: true,
@@ -29,7 +33,6 @@ $(document).ready(function () {
             data: function (d) {
                 d.action = 'search';
                 d.csrfmiddlewaretoken = csrfToken;
-                d.filtro_estado = $('#filtro_estado_solicitud').val();
             },
             dataSrc: function (json) {
                 return json.data || [];
@@ -69,6 +72,7 @@ $(document).ready(function () {
                 data: 'beneficiarios',
                 name: 'beneficiarios',
                 orderable: false,
+                columnControl: [],
                 className: 'text-center'
             },
             {
@@ -81,57 +85,80 @@ $(document).ready(function () {
                 data: 'acciones',
                 name: 'acciones',
                 orderable: false,
+                columnControl: [],
                 searchable: false,
                 className: 'text-center not-export'
             }
         ],
-        layout: {
-            topStart: {
-                buttons: [
-                    {
-                        extend: 'copyHtml5',
-                        text: '<i class="bi bi-clipboard me-1"></i> Copiar',
-                        className: 'btn btn-sm btn-outline-secondary',
-                        exportOptions: {
-                            columns: ':visible:not(.not-export)'
-                        }
-                    },
-                    {
-                        extend: 'excelHtml5',
-                        text: '<i class="bi bi-file-earmark-excel me-1"></i> Excel',
-                        className: 'btn btn-sm btn-outline-success',
-                        exportOptions: {
-                            columns: ':visible:not(.not-export)'
-                        }
-                    },
-                    {
-                        extend: 'pdfHtml5',
-                        text: '<i class="bi bi-file-earmark-pdf me-1"></i> PDF',
-                        className: 'btn btn-sm btn-outline-danger',
-                        orientation: 'landscape',
-                        pageSize: 'A4',
-                        exportOptions: {
-                            columns: ':visible:not(.not-export)'
-                        }
-                    },
-                    {
-                        extend: 'print',
-                        text: '<i class="bi bi-printer me-1"></i> Imprimir',
-                        className: 'btn btn-sm btn-outline-dark',
-                        exportOptions: {
-                            columns: ':visible:not(.not-export)'
-                        }
-                    },
-                    {
-                        extend: 'colvis',
-                        text: '<i class="bi bi-layout-three-columns me-1"></i> Columnas',
-                        className: 'btn btn-sm btn-outline-info'
+        buttons: {
+            dom: {
+                button: {
+                    className: 'btn btn-sm btn-outline-secondary'
+                }
+            },
+            buttons: [
+                {
+                    extend: 'copy',
+                    text: '<i class="bi bi-copy"></i> Copiar',
+                    attr: {title: 'Copiar', 'aria-label': 'Copiar'},
+                    exportOptions: {columns: ':visible:not(.not-export)'}
+                },
+                {
+                    extend: 'csv',
+                    text: '<i class="bi bi-filetype-csv"></i> CSV',
+                    attr: {title: 'Exportar CSV', 'aria-label': 'Exportar CSV'},
+                    exportOptions: {columns: ':visible:not(.not-export)'}
+                },
+                {
+                    extend: 'excel',
+                    text: '<i class="bi bi-file-earmark-excel"></i> XLS',
+                    attr: {title: 'Exportar Excel', 'aria-label': 'Exportar Excel'},
+                    exportOptions: {columns: ':visible:not(.not-export)'}
+                },
+                {
+                    extend: 'pdf',
+                    text: '<i class="bi bi-file-earmark-pdf"></i> PDF',
+                    attr: {title: 'Exportar PDF', 'aria-label': 'Exportar PDF'},
+                    orientation: 'landscape',
+                    pageSize: 'A4',
+                    exportOptions: {columns: ':visible:not(.not-export)'}
+                },
+                {
+                    extend: 'print',
+                    text: '<i class="bi bi-printer"></i> Imprimir',
+                    attr: {title: 'Imprimir', 'aria-label': 'Imprimir'},
+                    exportOptions: {columns: ':visible:not(.not-export)'}
+                },
+                {
+                    text: '<i class="bi bi-arrow-clockwise"></i> Recargar',
+                    attr: {title: 'Recargar tabla', 'aria-label': 'Recargar tabla'},
+                    action: function (e, dt) {
+                        dt.ajax.reload(null, false);
                     }
-                ]
-            }
+                },
+                {
+                    text: '<i class="bi bi-eraser"></i> Limpiar',
+                    attr: {title: 'Limpiar filtros', 'aria-label': 'Limpiar filtros'},
+                    action: function () {
+                        window.location.reload();
+                    }
+                },
+                {
+                    extend: 'colvis',
+                    text: '<i class="bi bi-layout-three-columns"></i> Columnas',
+                    attr: {title: 'Mostrar columnas', 'aria-label': 'Mostrar columnas'}
+                }
+            ]
+        },
+        layout: {
+            topStart: 'pageLength',
+            top: 'buttons',
+            topEnd: 'search',
+            bottomStart: 'info',
+            bottomEnd: 'paging'
         },
         language: {
-            url: "https://cdn.datatables.net/plug-ins/1.13.6/i18n/es-ES.json",
+            url: "https://cdn.datatables.net/plug-ins/2.3.6/i18n/es-ES.json",
             search: "_INPUT_",
             searchPlaceholder: "Buscar por folio, solicitante, beneficiario...",
             processing: '<div class="spinner-border text-primary" role="status"><span class="visually-hidden">Cargando...</span></div>'
@@ -141,48 +168,6 @@ $(document).ready(function () {
             tooltipTriggerList.map(function (tooltipTriggerEl) {
                 return new bootstrap.Tooltip(tooltipTriggerEl);
             });
-        },
-        initComplete: function () {
-            const api = this.api();
-            const json = api.ajax.json();
-
-            if (json && json.columnControl) {
-                // Filtro Acción (col 4)
-                if (json.columnControl.accion) {
-                    const $headerAccion = $(api.column(4).header());
-                    if (!$headerAccion.find('select').length) {
-                        const $select = $('<select class="form-select form-select-sm mt-1"><option value="">Todas</option></select>');
-                        json.columnControl.accion.forEach(function (opt) {
-                            $select.append(`<option value="${opt.value}">${opt.label}</option>`);
-                        });
-                        $select.on('change', function () {
-                            api.column(4).search($(this).val()).draw();
-                        });
-                        $select.on('click', function (e) {
-                            e.stopPropagation();
-                        });
-                        $headerAccion.append($select);
-                    }
-                }
-
-                // Filtro Estado (col 6)
-                if (json.columnControl.estado) {
-                    const $headerEstado = $(api.column(6).header());
-                    if (!$headerEstado.find('select').length) {
-                        const $select = $('<select class="form-select form-select-sm mt-1"><option value="">Todos</option></select>');
-                        json.columnControl.estado.forEach(function (opt) {
-                            $select.append(`<option value="${opt.value}">${opt.label}</option>`);
-                        });
-                        $select.on('change', function () {
-                            api.column(6).search($(this).val()).draw();
-                        });
-                        $select.on('click', function (e) {
-                            e.stopPropagation();
-                        });
-                        $headerEstado.append($select);
-                    }
-                }
-            }
         }
     });
 

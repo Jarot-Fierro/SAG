@@ -1,24 +1,22 @@
 from django import forms
 
+from .contratos import ContratoEquipoFormMixin
 from ..models.celulares import Celular
 from ..models.mantenedores import Marca, Modelo, Propietario, Establecimiento, JefeTic, FuncionarioInventario, Contrato
-from .contratos import ContratoEquipoFormMixin
 
 
 class FormCelular(ContratoEquipoFormMixin, forms.ModelForm):
     imei = forms.CharField(
         label='IMEI Principal',
-        max_length=15,
-        min_length=15,
+        max_length=20,
         widget=forms.TextInput(
             attrs={
                 'id': 'imei_celular',
                 'class': 'form-control',
-                'placeholder': 'IMEI de 15 dígitos',
-                'minlength': '15',
-                'maxlength': '15',
+                'placeholder': 'IMEI de hasta 20 dígitos',
+                'maxlength': '20',
                 'inputmode': 'numeric',
-                'pattern': '[0-9]{15}',
+                'pattern': '[0-9]{1,20}',
             }
         ),
         required=True,
@@ -101,11 +99,11 @@ class FormCelular(ContratoEquipoFormMixin, forms.ModelForm):
     )
     numero_chip = forms.CharField(
         label='Número de Chip',
-        max_length=100,
+        max_length=20,
         widget=forms.TextInput(
             attrs={
                 'id': 'numero_chip_celular', 'class': 'form-control',
-                'placeholder': 'Número de chip', 'maxlength': '100',
+                'placeholder': 'Número de chip', 'maxlength': '20',
             }
         ),
         required=False,

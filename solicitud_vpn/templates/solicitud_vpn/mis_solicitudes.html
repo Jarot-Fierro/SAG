@@ -7,7 +7,7 @@
 {% endblock %}
 
 {% block buttons %}
-    <a href="{% url 'solicitud_vpn:crear' %}" class="btn btn-sm btn-success">
+    <a href="{% url 'solicitud_vpn:crear' %}" class="btn btn-sm btn-primary">
         <i class="bi bi-plus-circle me-1"></i> Generar requerimiento
     </a>
 {% endblock %}
@@ -16,7 +16,7 @@
 
 {% block content %}
     {% csrf_token %}
-    <div class="container-fluid px-3">
+    <div class="mx-2">
 
         <!-- KPI Cards -->
         <div class="row g-3 mb-4">
@@ -79,41 +79,29 @@
         </div>
 
         <!-- Tabla de Solicitudes -->
-        <div class="card shadow-sm">
-            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <div class="card p-0">
+            <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
                 <h5 class="card-title mb-0 fw-bold">
                     <i class="bi bi-list-task text-primary me-2"></i>Listado de Solicitudes
                 </h5>
-                <div class="d-flex align-items-center gap-2">
-                    <select id="filtro_estado_solicitud" class="form-select form-select-sm" style="width: auto;">
-                        <option value="">Todos los estados</option>
-                        <option value="PENDIENTE">Pendientes</option>
-                        <option value="EN_REVISION">En Revisión</option>
-                        <option value="ENVIADO_ECONECTA">Enviadas a eConecta</option>
-                        <option value="COMPLETADO">Completadas</option>
-                        <option value="RECHAZADO">Rechazadas</option>
-                    </select>
-                </div>
             </div>
-            <div class="card-body">
-                <div class="table-responsive">
-                    <table id="myTable" class="table table-hover align-middle mb-0 w-100"
-                           data-ajax-url="{% url 'solicitud_vpn:mis_solicitudes' %}">
-                        <thead class="table-light">
-                        <tr>
-                            <th>Folio Solicitud</th>
-                            <th>Fecha</th>
-                            <th>Establecimiento</th>
-                            <th class="text-center">Acción</th>
-                            <th class="text-center">Beneficiarios</th>
-                            <th class="text-center">Estado</th>
-                            <th class="text-center not-export" style="width: 140px;">Acciones</th>
-                        </tr>
-                        </thead>
-                        <tbody>
-                        </tbody>
-                    </table>
-                </div>
+            <div class="table-responsive">
+                <table id="myTable" class="table display w-100"
+                       data-ajax-url="{% url 'solicitud_vpn:mis_solicitudes' %}">
+                    <thead>
+                    <tr>
+                        <th>Folio Solicitud</th>
+                        <th>Fecha</th>
+                        <th>Establecimiento</th>
+                        <th class="text-center">Acción</th>
+                        <th class="text-center">Beneficiarios</th>
+                        <th class="text-center">Estado</th>
+                        <th class="text-center not-export" style="width: 140px;">Acciones</th>
+                    </tr>
+                    </thead>
+                    <tbody class="p-0">
+                    </tbody>
+                </table>
             </div>
         </div>
 
@@ -121,6 +109,6 @@
 {% endblock %}
 
 {% block scripts %}
-    <script src="{% static 'solicitud_vpn/js/mis_solicitudes_datatable.js' %}"></script>
+    <script src="{% static 'solicitud_vpn/js/mis_solicitudes_datatable.js' %}?v=20261202-3"></script>
     <script src="{% static 'solicitud_vpn/js/solicitud_modal.js' %}"></script>
 {% endblock %}

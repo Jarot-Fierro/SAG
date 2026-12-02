@@ -10,142 +10,181 @@
     {% include 'formularios/components/sidebar.html' %}
 {% endblock %}
 {% block title %}
-{{form.title}} ~ Formularios
+    {{ form.title }} ~ Formularios
 {% endblock %}
 {% block scripts %}
     {% include 'formularios/components/module_scripts.html' %}
 
-<script src="{% static 'formularios/form.js' %}"></script>
+    <script src="{% static 'formularios/form.js' %}"></script>
 {% endblock %}
 {% block content %}
-<div class="formularios-module app-content">
-<div class="container-fluid py-3">
-    {% include 'formularios/components/navbar.html' %}
-    <div class="container-fluid px-0" id="form-question-list" aria-label="Preguntas del formulario">
-        <span id="bg-color" style="display: none;">{{form.background_color}}</span>
-        <span id="text-color" style="display: none;">{{form.text_color}}</span>
-        <div class="question-box card card-outline card-primary p-4 mb-4" id="form-head">
-            <div class="form-title-box mb-3">
-                <input type="text"
-                       aria-label="Título del formulario" class="form-title input-form-title txt-clr form-control form-control-lg border-0 px-0"
-                       value="{{form.title}}">
-            </div>
-            <textarea class="form-description textarea-adjust txt-clr form-control border-0 px-0" rows="5"
-                      placeholder="Descripción del Formulario" spellCheck="false"
-                      id="input-form-description" aria-label="Descripción del formulario">{{form.description}}</textarea>
-            {% if form.collect_email %}
-            <div class="collect-email txt-clr alert alert-secondary mt-3 mb-0 border">
-                <h3 class="question-title h5">Correo electrónico <span
-                        class="require-star text-danger">*</span></h3>
-                <input type="text" autocomplete="off" aria-label="Correo electrónico" disabled dir="auto"
-                       class="require-email-edit txtColor form-control"
-                       placeholder="Correo electrónico"/>
-                <p class="collect-email-desc mb-0 mt-2 small">Este formulario está recopilando correos electrónicos. <button type="button" class="btn btn-link p-0 open-setting" data-bs-toggle="modal" data-bs-target="#setting">Cambiar configuración</button></p>
-            </div>
-            {% endif %}
-            {% if form.collect_rut %}
-            <div class="collect-rut txt-clr alert alert-secondary mt-3 mb-0 border">
-                <h3 class="question-title h5">RUT <span
-                        class="require-star text-danger">*</span></h3>
-                <input type="text" autocomplete="off" aria-label="RUT" disabled dir="auto"
-                       class="require-rut-edit txtColor form-control"
-                       placeholder="RUT"/>
-                <p class="collect-rut-desc mb-0 mt-2 small">Este formulario está recopilando RUTs. <button type="button" class="btn btn-link p-0 open-setting" data-bs-toggle="modal" data-bs-target="#setting">Cambiar en configuración</button></p>
-            </div>
-            {% endif %}
-        </div>
-        {% for question in form.questions.all %}
-        <div class="question-box question card card-outline card-primary p-4 mb-4"
-             data-id="{{question.id}}">
-            <label class="form-label" for="question-title-{{question.id}}">Pregunta</label>
-            <input id="question-title-{{question.id}}" type="text" data-id="{{question.id}}"
-                   class="question-title input-question form-control form-control-lg mb-3"
-                   value="{{question.question}}">
-            <label class="form-label" for="question-type-{{question.id}}">Tipo de respuesta</label>
-            <select id="question-type-{{question.id}}" class="question-type-select input-question-type form-select mb-3" data-id="{{question.id}}"
-                    data-origin_type="{{question.question_type}}">
-                {% if question.question_type == "short" %}
-                <option value="short" selected>Texto Corto</option>
-                {% else %}
-                <option value="short">Texto corto</option>
-                {% endif %}
-                {% if question.question_type == "paragraph" %}
-                <option value="paragraph" selected>Párrafo</option>
-                {% else %}
-                <option value="paragraph">Párrafo</option>
-                {% endif %}
-                {% if question.question_type == "multiple choice" %}
-                <option value="multiple choice" selected>Opciones</option>
-                {% else %}
-                <option value="multiple choice">Opciones</option>
-                {% endif %}
-                {% if question.question_type == "checkbox" %}
-                <option value="checkbox" selected>Casillas de verificación</option>
-                {% else %}
-                <option value="checkbox">Casillas de verificación</option>
-                {% endif %}
-            </select>
-            {% if question.question_type == "multiple choice" %}
-            <div class="choices" data-id="{{question.id}}">
-                {% for choice in question.choices.all %}
-                <div class="choice d-flex align-items-center gap-2 mb-2">
-                    <input type="radio" class="form-check-input m-0" disabled aria-label="Vista previa de opción">
-                    <label class="flex-grow-1 mb-0" for="choice-text-{{choice.id}}"><span class="visually-hidden">Texto de la opción</span>
-                        <input type="text" value="{{choice.choice}}" class="edit-choice form-control" id="choice-text-{{choice.id}}"
-                               data-id="{{choice.id}}">
-                    </label>
-                    <button type="button" class="remove-option btn btn-outline-danger btn-sm" data-id="{{choice.id}}" aria-label="Eliminar opción"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+    <div class="formularios-module app-content">
+        <div class="container py-3">
+            {% include 'formularios/components/navbar.html' %}
+            <div class="container-fluid px-0" id="form-question-list" aria-label="Preguntas del formulario">
+                <span id="bg-color" style="display: none;">{{ form.background_color }}</span>
+                <span id="text-color" style="display: none;">{{ form.text_color }}</span>
+                <div class="question-box card card-outline card-primary p-4 mb-4" id="form-head">
+                    <div class="form-title-box mb-3">
+                        <input type="text"
+                               aria-label="Título del formulario"
+                               class="form-title input-form-title txt-clr form-control form-control-lg border-0 px-0"
+                               value="{{ form.title }}">
+                    </div>
+                    <textarea class="form-description textarea-adjust txt-clr form-control border-0 px-0" rows="5"
+                              placeholder="Descripción del Formulario" spellCheck="false"
+                              id="input-form-description"
+                              aria-label="Descripción del formulario">{{ form.description }}</textarea>
+                    {% if form.collect_email %}
+                        <div class="collect-email txt-clr alert alert-secondary mt-3 mb-0 border">
+                            <h3 class="question-title h5">Correo electrónico <span
+                                    class="require-star text-danger">*</span></h3>
+                            <input type="text" autocomplete="off" aria-label="Correo electrónico" disabled dir="auto"
+                                   class="require-email-edit txtColor form-control"
+                                   placeholder="Correo electrónico"/>
+                            <p class="collect-email-desc mb-0 mt-2 small">Este formulario está recopilando correos
+                                electrónicos.
+                                <button type="button" class="btn btn-link p-0 open-setting" data-bs-toggle="modal"
+                                        data-bs-target="#setting">Cambiar configuración
+                                </button>
+                            </p>
+                        </div>
+                    {% endif %}
+                    {% if form.collect_rut %}
+                        <div class="collect-rut txt-clr alert alert-secondary mt-3 mb-0 border">
+                            <h3 class="question-title h5">RUT <span
+                                    class="require-star text-danger">*</span></h3>
+                            <input type="text" autocomplete="off" aria-label="RUT" disabled dir="auto"
+                                   class="require-rut-edit txtColor form-control"
+                                   placeholder="RUT"/>
+                            <p class="collect-rut-desc mb-0 mt-2 small">Este formulario está recopilando RUTs.
+                                <button type="button" class="btn btn-link p-0 open-setting" data-bs-toggle="modal"
+                                        data-bs-target="#setting">Cambiar en configuración
+                                </button>
+                            </p>
+                        </div>
+                    {% endif %}
                 </div>
+                {% for question in form.questions.all %}
+                    <div class="question-box question card card-outline card-primary p-4 mb-4"
+                         data-id="{{ question.id }}">
+                        <label class="form-label" for="question-title-{{ question.id }}">Pregunta</label>
+                        <input id="question-title-{{ question.id }}" type="text" data-id="{{ question.id }}"
+                               class="question-title input-question form-control form-control-lg mb-3"
+                               value="{{ question.question }}">
+                        <label class="form-label" for="question-type-{{ question.id }}">Tipo de respuesta</label>
+                        <select id="question-type-{{ question.id }}"
+                                class="question-type-select input-question-type form-select mb-3"
+                                data-id="{{ question.id }}"
+                                data-origin_type="{{ question.question_type }}">
+                            {% if question.question_type == "short" %}
+                                <option value="short" selected>Texto Corto</option>
+                            {% else %}
+                                <option value="short">Texto corto</option>
+                            {% endif %}
+                            {% if question.question_type == "paragraph" %}
+                                <option value="paragraph" selected>Párrafo</option>
+                            {% else %}
+                                <option value="paragraph">Párrafo</option>
+                            {% endif %}
+                            {% if question.question_type == "multiple choice" %}
+                                <option value="multiple choice" selected>Opciones</option>
+                            {% else %}
+                                <option value="multiple choice">Opciones</option>
+                            {% endif %}
+                            {% if question.question_type == "checkbox" %}
+                                <option value="checkbox" selected>Casillas de verificación</option>
+                            {% else %}
+                                <option value="checkbox">Casillas de verificación</option>
+                            {% endif %}
+                        </select>
+                        {% if question.question_type == "multiple choice" %}
+                            <div class="choices" data-id="{{ question.id }}">
+                                {% for choice in question.choices.all %}
+                                    <div class="choice d-flex align-items-center gap-2 mb-2">
+                                        <input type="radio" class="form-check-input m-0" disabled
+                                               aria-label="Vista previa de opción">
+                                        <label class="flex-grow-1 mb-0" for="choice-text-{{ choice.id }}"><span
+                                                class="visually-hidden">Texto de la opción</span>
+                                            <input type="text" value="{{ choice.choice }}"
+                                                   class="edit-choice form-control" id="choice-text-{{ choice.id }}"
+                                                   data-id="{{ choice.id }}">
+                                        </label>
+                                        <button type="button" class="remove-option btn btn-outline-danger btn-sm"
+                                                data-id="{{ choice.id }}" aria-label="Eliminar opción"><i
+                                                class="bi bi-x-lg" aria-hidden="true"></i></button>
+                                    </div>
+                                {% endfor %}
+                                <div class="choice d-flex align-items-center gap-2">
+                                    <button type="button" class="add-option btn btn-outline-primary btn-sm"
+                                            data-question="{{ question.id }}"
+                                            data-type="{{ question.question_type }}">Agregar opción
+                                    </button>
+                                </div>
+                            </div>
+                        {% elif question.question_type == "checkbox" %}
+                            <div class="choices" data-id="{{ question.id }}">
+                                {% for choice in question.choices.all %}
+                                    <div class="choice d-flex align-items-center gap-2 mb-2">
+                                        <input type="checkbox" class="form-check-input m-0" disabled
+                                               aria-label="Vista previa de opción">
+                                        <label class="flex-grow-1 mb-0" for="choice-text-{{ choice.id }}"><span
+                                                class="visually-hidden">Texto de la opción</span>
+                                            <input type="text" data-id="{{ choice.id }}"
+                                                   class="edit-choice form-control" id="choice-text-{{ choice.id }}"
+                                                   value="{{ choice.choice }}">
+                                        </label>
+                                        <button type="button" class="remove-option btn btn-outline-danger btn-sm"
+                                                data-id="{{ choice.id }}" aria-label="Eliminar opción"><i
+                                                class="bi bi-x-lg" aria-hidden="true"></i></button>
+                                    </div>
+                                {% endfor %}
+                                <div class="choice d-flex align-items-center gap-2">
+                                    <button type="button" class="add-option btn btn-outline-primary btn-sm"
+                                            data-question="{{ question.id }}" data-type="{{ question.question_type }}">
+                                        Agregar opción
+                                    </button>
+                                </div>
+                            </div>
+                        {% elif question.question_type == "short" %}
+                            <div class="answers" data-id="{{ question.id }}">
+                                <input type="text" class="short-answer form-control" disabled
+                                       placeholder="Escribe texto corto"/>
+                            </div>
+                        {% elif question.question_type == "paragraph" %}
+                            <div class="answers" data-id="{{ question.id }}">
+                                <textarea class="long-answer form-control" disabled
+                                          placeholder="Escribe texto largo"></textarea>
+                            </div>
+                        {% endif %}
+                        <div class="choice-option d-flex align-items-center justify-content-between mt-3 pt-3 border-top">
+                            <div class="form-check m-0">
+                                <input type="checkbox" class="required-checkbox form-check-input"
+                                       id="required-{{ question.id }}"
+                                       data-id="{{ question.id }}" {% if question.required %}checked{% endif %}>
+                                <label for="required-{{ question.id }}"
+                                       class="required form-check-label">Requerido</label>
+                            </div>
+                            <div>
+                                <button type="button" class="delete-question btn btn-outline-danger btn-sm"
+                                        data-id="{{ question.id }}"><i class="bi bi-trash me-1" aria-hidden="true"></i>Eliminar
+                                    pregunta
+                                </button>
+                            </div>
+                        </div>
+                    </div>
                 {% endfor %}
-                <div class="choice d-flex align-items-center gap-2">
-                    <button type="button" class="add-option btn btn-outline-primary btn-sm" data-question="{{question.id}}"
-                           data-type="{{question.question_type}}">Agregar opción</button>
-                </div>
             </div>
-            {% elif question.question_type == "checkbox" %}
-            <div class="choices" data-id="{{question.id}}">
-                {% for choice in question.choices.all %}
-                <div class="choice d-flex align-items-center gap-2 mb-2">
-                    <input type="checkbox" class="form-check-input m-0" disabled aria-label="Vista previa de opción">
-                    <label class="flex-grow-1 mb-0" for="choice-text-{{choice.id}}"><span class="visually-hidden">Texto de la opción</span>
-                        <input type="text" data-id="{{choice.id}}" class="edit-choice form-control" id="choice-text-{{choice.id}}"
-                               value="{{choice.choice}}">
-                    </label>
-                    <button type="button" class="remove-option btn btn-outline-danger btn-sm" data-id="{{choice.id}}" aria-label="Eliminar opción"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
-                </div>
-                {% endfor %}
-                <div class="choice d-flex align-items-center gap-2">
-                    <button type="button" class="add-option btn btn-outline-primary btn-sm"
-                           data-question="{{question.id}}" data-type="{{question.question_type}}">Agregar opción</button>
-                </div>
+
+            <div class="d-flex justify-content-center my-3">
+                <button type="button" class="btn btn-primary" id="add-question"><i class="bi bi-plus-lg me-1"
+                                                                                   aria-hidden="true"></i>Agregar
+                    pregunta
+                </button>
             </div>
-            {% elif question.question_type == "short" %}
-            <div class="answers" data-id="{{question.id}}">
-                <input type="text" class="short-answer form-control" disabled placeholder="Escribe texto corto"/>
-            </div>
-            {% elif question.question_type == "paragraph" %}
-            <div class="answers" data-id="{{question.id}}">
-                <textarea class="long-answer form-control" disabled placeholder="Escribe texto largo"></textarea>
-            </div>
-            {% endif %}
-            <div class="choice-option d-flex align-items-center justify-content-between mt-3 pt-3 border-top">
-                <div class="form-check m-0">
-                    <input type="checkbox" class="required-checkbox form-check-input" id="required-{{question.id}}"
-                           data-id="{{question.id}}" {% if question.required %}checked{% endif %}>
-                    <label for="required-{{question.id}}" class="required form-check-label">Requerido</label>
-                </div>
-                <div>
-                    <button type="button" class="delete-question btn btn-outline-danger btn-sm" data-id="{{question.id}}"><i class="bi bi-trash me-1" aria-hidden="true"></i>Eliminar pregunta</button>
-                </div>
-            </div>
+            {% include 'formularios/components/theme_modal.html' %}
+            {% include 'formularios/components/modal_settings.html' %}
         </div>
-        {% endfor %}
+
     </div>
-
-    <div class="d-flex justify-content-center my-3"><button type="button" class="btn btn-primary" id="add-question"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>Agregar pregunta</button></div>
-    {% include 'formularios/components/theme_modal.html' %}
-    {% include 'formularios/components/modal_settings.html' %}
-</div>
-
-</div>
 {% endblock %}

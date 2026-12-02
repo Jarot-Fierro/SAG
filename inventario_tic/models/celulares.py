@@ -8,11 +8,11 @@ class Celular(StandardModelEstablishment):
     contrato = models.ForeignKey('inventario_tic.Contrato', on_delete=models.PROTECT,
                                  null=True, blank=True, related_name='celulares', verbose_name='Contrato')
     imei = models.CharField(
-        max_length=15,
+        max_length=50,
         unique=True,
         validators=[RegexValidator(
-            regex=r'\A[0-9]{15}\Z',
-            message='El IMEI debe contener exactamente 15 dígitos.',
+            regex=r'\A[0-9]+\Z',
+            message='El IMEI debe contener solo dígitos.',
         )],
         verbose_name='IMEI Principal',
     )
@@ -63,7 +63,7 @@ class Celular(StandardModelEstablishment):
         null=True,
     )
     numero_chip = models.CharField(
-        max_length=100,
+        max_length=50,
         verbose_name='Número de Chip',
         blank=True,
         null=True,
