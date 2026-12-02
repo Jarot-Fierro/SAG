@@ -17,6 +17,7 @@
 </div>
 {% endfor %}
 </div>
+{% block extra_fields %}{% endblock %}
 {% if adjuntos_existentes %}
 <h6>Archivos adjuntos</h6><ul>
 {% for adjunto in adjuntos_existentes %}<li><a href="{% url 'convenios_aps:archivo_download' adjunto.pk %}">{{ adjunto }}</a></li>{% endfor %}

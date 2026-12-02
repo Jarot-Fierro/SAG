@@ -1,1 +1,41 @@
 {% extends 'convenios_aps/form_base.html' %}
+{% load static %}
+
+{% block extra_fields %}
+<section class="mb-4" aria-labelledby="anexos-label" id="anexos-formset">
+    <h6 id="anexos-label">Nuevos anexos</h6>
+    <p class="form-text">Agrega una fila por archivo. Formatos permitidos: XLSX, XLS, CSV, PDF, DOC y DOCX.</p>
+    {{ anexos_formset.management_form }}
+    {% for error in anexos_formset.non_form_errors %}<div class="alert alert-danger">{{ error }}</div>{% endfor %}
+    <div data-anexos-rows>
+        {% for anexo_form in anexos_formset %}
+            {% include 'convenios_aps/anexo_fila.html' with anexo=anexo_form %}
+        {% endfor %}
+    </div>
+    <template data-anexo-empty>
+        {% include 'convenios_aps/anexo_fila.html' with anexo=anexos_formset.empty_form %}
+    </template>
+    <button type="button" class="btn btn-outline-primary btn-sm" data-add-anexo>
+        <i class="bi bi-plus-circle me-1"></i>Agregar otro archivo
+    </button>
+</section>
+<section class="mb-4" aria-labelledby="editor-convenio-label">
+    <label id="editor-convenio-label" for="editor-convenio" class="form-label fw-bold">Contenido del convenio</label>
+    <p id="editor-convenio-help" class="form-text">Prueba el editor. El contenido todavía no se guarda.</p>
+    <textarea id="editor-convenio" class="form-control" rows="18" aria-describedby="editor-convenio-help">
+        &lt;h1&gt;Convenio de Atención Primaria de Salud&lt;/h1&gt;
+        &lt;p&gt;Escribe aquí el contenido del convenio. Puedes aplicar formatos, agregar listas y crear tablas.&lt;/p&gt;
+        &lt;h2&gt;Objetivo del convenio&lt;/h2&gt;
+        &lt;p&gt;Describe el propósito y los compromisos de las partes.&lt;/p&gt;
+        &lt;h2&gt;Compromisos&lt;/h2&gt;
+        &lt;ul&gt;&lt;li&gt;Primer compromiso del convenio.&lt;/li&gt;&lt;li&gt;Segundo compromiso del convenio.&lt;/li&gt;&lt;/ul&gt;
+    </textarea>
+</section>
+{% endblock %}
+
+{% block scripts %}
+    {{ block.super }}
+    <script src="{% static 'core/libs/tinymce/js/tinymce/tinymce.min.js' %}"></script>
+    <script src="{% static 'convenios_aps/js/convenio_editor.js' %}"></script>
+    <script src="{% static 'convenios_aps/js/convenio_anexos.js' %}"></script>
+{% endblock %}

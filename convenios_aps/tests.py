@@ -72,14 +72,18 @@ class ConveniosViewsTests(TestCase):
         self.assertEqual(self.client.post(reverse('convenios_aps:tipo_convenio_deactivate', args=[self.ajeno.pk])).status_code, 404)
 
     def convenio_data(self):
-        return {'tipo_establecimiento': self.tipo.pk, 'unidad_operativa': self.unidad.pk,
+        return {'anexos-TOTAL_FORMS': '1', 'anexos-INITIAL_FORMS': '0',
+                'tipo_establecimiento': self.tipo.pk, 'unidad_operativa': self.unidad.pk,
                 'tipo_convenio': self.tipo_convenio.pk, 'nombre_contacto': 'Contacto',
                 'correo_electronico': 'contacto@example.com', 'numero_telefono': '+56912345678'}
 
     def test_carga_multiple_edicion_y_descarga(self):
         data = self.convenio_data()
-        files = [SimpleUploadedFile('uno.pdf', b'PDF'), SimpleUploadedFile('dos.xlsx', b'Excel')]
-        response = self.client.post(reverse('convenios_aps:convenio_create'), {**data, 'adjuntos': files})
+        response = self.client.post(reverse('convenios_aps:convenio_create'), {
+            **data, 'anexos-TOTAL_FORMS': '2',
+            'anexos-0-archivo': SimpleUploadedFile('uno.pdf', b'PDF'),
+            'anexos-1-archivo': SimpleUploadedFile('dos.xlsx', b'Excel'),
+        })
         self.assertEqual(response.status_code, 302)
         convenio = CrearConvenioAPS.objects.get()
         self.assertEqual(convenio.archivos.count(), 2)
@@ -91,6 +95,11 @@ class ConveniosViewsTests(TestCase):
         self.assertContains(response, 'convenio_form.js')
         self.assertEqual(self.client.post(url, data).status_code, 302)
         self.assertEqual(convenio.archivos.count(), 2)
+        response = self.client.post(url, {
+            **data, 'anexos-0-archivo': SimpleUploadedFile('nuevo.docx', b'Word'),
+        })
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(convenio.archivos.count(), 3)
         response = self.client.get(reverse('convenios_aps:archivo_download', args=[archivo.pk]))
         self.assertEqual(response.status_code, 200)
         response.close()
@@ -100,12 +109,32 @@ class ConveniosViewsTests(TestCase):
     def test_archivo_invalido_no_crea_convenio(self):
         response = self.client.post(reverse('convenios_aps:convenio_create'), {
             **self.convenio_data(),
-            'adjuntos': [SimpleUploadedFile('ok.pdf', b'PDF'), SimpleUploadedFile('mal.exe', b'EXE')],
+            'anexos-TOTAL_FORMS': '2',
+            'anexos-0-archivo': SimpleUploadedFile('ok.pdf', b'PDF'),
+            'anexos-1-archivo': SimpleUploadedFile('mal.exe', b'EXE'),
         })
         self.assertEqual(response.status_code, 200)
-        self.assertIn('adjuntos', response.context['form'].errors)
+        self.assertIn('archivo', response.context['anexos_formset'].forms[1].errors)
         self.assertFalse(CrearConvenioAPS.objects.exists())
         self.assertFalse(ArchivoConvenioAPS.objects.exists())
+
+    def test_anexos_quitados_y_filas_vacias_no_se_guardan(self):
+        response = self.client.post(reverse('convenios_aps:convenio_create'), {
+            **self.convenio_data(), 'anexos-TOTAL_FORMS': '3',
+            'anexos-0-archivo': SimpleUploadedFile('omitido.exe', b'EXE'),
+            'anexos-0-DELETE': 'on',
+            'anexos-2-archivo': SimpleUploadedFile('valido.csv', b'a,b'),
+        })
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(CrearConvenioAPS.objects.get().archivos.count(), 1)
+
+    def test_formset_sin_management_form_no_guarda(self):
+        data = self.convenio_data()
+        del data['anexos-TOTAL_FORMS']
+        response = self.client.post(reverse('convenios_aps:convenio_create'), data)
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.context['anexos_formset'].non_form_errors())
+        self.assertFalse(CrearConvenioAPS.objects.exists())
 
     def test_requiere_autenticacion(self):
         self.client.logout()
