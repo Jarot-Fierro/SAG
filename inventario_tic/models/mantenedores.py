@@ -157,7 +157,7 @@ class Ips(StandardModelEstablishment):
         using = kwargs.get('using') or router.db_for_write(type(self), instance=self)
         kwargs['using'] = using
         with transaction.atomic(using=using):
-            if self.pk:
+            if not self._state.adding:
                 type(self).objects.using(using).select_for_update().get(pk=self.pk)
                 if (self.computador.using(using).exists()
                         or self.impresora.using(using).exists()):
