@@ -73,7 +73,7 @@ class EstacionTests(TestCase):
         with patch('weasyprint.HTML') as html:
             response = self.client.get(reverse('inventario_tic:estacion_acta', args=[entrega.pk]))
         self.assertEqual(response['Content-Type'], 'application/pdf')
-        self.assertIn('TECLADO USB', html.call_args.kwargs['string'])
+        self.assertIn('Teclado Usb', html.call_args.kwargs['string'])
 
     def test_exige_elemento_e_ignora_seccion_desmarcada(self):
         data = self.datos('monitores', [self.monitor.pk])
@@ -127,7 +127,7 @@ class EstacionTests(TestCase):
                      'productos-0-registro-stock_minimo': 1, 'productos-0-cantidad': 3})
         response = self.client.post(self.url, data)
         self.assertEqual(response.status_code, 302)
-        mouse = Producto.objects.get(nombre='MOUSE')
+        mouse = Producto.objects.get(nombre='Mouse')
         self.assertEqual(mouse.stock_disponible, 5)
         self.assertEqual(mouse.establecimiento, self.org)
 

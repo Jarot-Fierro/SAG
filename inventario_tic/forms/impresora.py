@@ -3,9 +3,10 @@ from django import forms
 from core.models.unidad_organizacional import UnidadOrganizacional
 from ..models.impresoras import Impresora
 from ..models.mantenedores import Marca, Modelo, Contrato
+from .contratos import ContratoEquipoFormMixin
 
 
-class FormImpresora(forms.ModelForm):
+class FormImpresora(ContratoEquipoFormMixin, forms.ModelForm):
     numero_serie = forms.CharField(
         label='Número de Serie', max_length=150, required=True,
         widget=forms.TextInput(attrs={

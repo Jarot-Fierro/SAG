@@ -2,9 +2,10 @@ from django import forms
 
 from ..models.celulares import Celular
 from ..models.mantenedores import Marca, Modelo, Propietario, Establecimiento, JefeTic, FuncionarioInventario, Contrato
+from .contratos import ContratoEquipoFormMixin
 
 
-class FormCelular(forms.ModelForm):
+class FormCelular(ContratoEquipoFormMixin, forms.ModelForm):
     imei = forms.CharField(
         label='IMEI Principal',
         max_length=15,

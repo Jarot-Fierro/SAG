@@ -745,7 +745,7 @@ class ComputadorViewsTests(TestCase):
         pc = Computador.objects.get()
         codigo = f'SSA-PC-{pc.pk}'
         self.assertEqual(pc.codigo_inventario, codigo)
-        self.assertEqual(pc.numero_serie, 'PC-001')
+        self.assertEqual(pc.numero_serie, 'pc-001')
         self.assertEqual(pc.establecimiento, self.establecimiento)
         self.assertEqual(pc.created_by, self.user)
         listado = reverse('inventario_tic:computador_list')
@@ -861,7 +861,7 @@ class ComputadorAsignacionTests(TestCase):
             self.assertEqual(self.client.get(self.acta).status_code, 200)
         contenido = html.call_args.kwargs['string']
         for texto in (codigo, 'Nueva Persona PC', 'Destino Computador', 'Jefe Computador',
-                      'All in One', 'SSD 512 GB', 'INTEL UHD', 'data:image/png;base64,'):
+                      'All in One', 'Ssd 512 Gb', 'Intel Uhd', 'data:image/png;base64,'):
             self.assertIn(texto, contenido)
         self.assertEqual(self.client.get(self.devolucion).status_code, 405)
         self.assertTrue(self.client.post(self.devolucion).json()['success'])

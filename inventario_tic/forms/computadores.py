@@ -2,9 +2,10 @@ from django import forms
 
 from ..models.computadores import Computador
 from ..models.mantenedores import Marca, Modelo, Establecimiento, JefeTic, FuncionarioInventario, Contrato
+from .contratos import ContratoEquipoFormMixin
 
 
-class FormComputador(forms.ModelForm):
+class FormComputador(ContratoEquipoFormMixin, forms.ModelForm):
     numero_serie = forms.CharField(
         label='Número de Serie',
         max_length=150,

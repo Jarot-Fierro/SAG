@@ -2,9 +2,10 @@ from django import forms
 
 from ..models.mantenedores import Marca, Modelo, Establecimiento, JefeTic, FuncionarioInventario, Contrato
 from ..models.monitores import Monitor
+from .contratos import ContratoEquipoFormMixin
 
 
-class FormMonitor(forms.ModelForm):
+class FormMonitor(ContratoEquipoFormMixin, forms.ModelForm):
     numero_serie = forms.CharField(
         label='Número de Serie',
         max_length=150,
