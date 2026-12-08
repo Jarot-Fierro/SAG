@@ -42,7 +42,7 @@ class CrearConvenioAPSListView(ResourceListView):
     resource = 'convenio'
     title = 'Convenios APS'
     template_name = 'convenios_aps/convenio_list.html'
-    columns = ('tipo_convenio__nombre', 'tipo_establecimiento__nombre', 'unidad_operativa__nombre', 'nombre_contacto', 'correo_electronico', 'numero_telefono')
+    columns = ('tipo_convenio__nombre', 'tipo_establecimiento__nombre', 'nombre_contacto', 'correo_electronico', 'numero_telefono')
 
 
 class CrearConvenioAPSCreateView(AnexosConvenioMixin, ResourceCreateView):

@@ -1,28 +1,107 @@
-{% extends 'convenios_aps/form_base.html' %}
+{% extends 'base.html' %}
 {% load static %}
 
-{% block extra_fields %}
-<section class="mb-4" aria-labelledby="anexos-label" id="anexos-formset">
-    <h6 id="anexos-label">Nuevos anexos</h6>
-    <p class="form-text">Agrega una fila por archivo. Formatos permitidos: XLSX, XLS, CSV, PDF, DOC y DOCX.</p>
-    {{ anexos_formset.management_form }}
-    {% for error in anexos_formset.non_form_errors %}<div class="alert alert-danger">{{ error }}</div>{% endfor %}
-    <div data-anexos-rows>
-        {% for anexo_form in anexos_formset %}
-            {% include 'convenios_aps/anexo_fila.html' with anexo=anexo_form %}
-        {% endfor %}
-    </div>
-    <template data-anexo-empty>
-        {% include 'convenios_aps/anexo_fila.html' with anexo=anexos_formset.empty_form %}
-    </template>
-    <button type="button" class="btn btn-outline-primary btn-sm" data-add-anexo>
-        <i class="bi bi-plus-circle me-1"></i>Agregar otro archivo
-    </button>
-</section>
-<section class="mb-4" aria-labelledby="editor-convenio-label">
-    <label id="editor-convenio-label" for="editor-convenio" class="form-label fw-bold">Contenido del convenio</label>
-    <p id="editor-convenio-help" class="form-text">Prueba el editor. El contenido todavía no se guarda.</p>
-    <textarea id="editor-convenio" class="form-control" rows="18" aria-describedby="editor-convenio-help">
+{% block title %}{{ title }}{% endblock %}
+{% block sidebar %}{% include 'convenios_aps/sidebar.html' %}{% endblock %}
+{% block buttons %}
+    <a href="{{ list_url }}" class="btn btn-sm btn-secondary"><i class="bi bi-arrow-left-circle me-1"></i>Volver</a>
+{% endblock %}
+
+{% block content %}
+    <div class="row mx-2">
+        <div class="col-12">
+            <div class="card mb-4">
+                <div class="card-body">
+                    <form method="post" enctype="multipart/form-data" class="needs-validation" novalidate>
+                        {% csrf_token %}
+                        {% if form.non_field_errors %}
+                            <div class="alert alert-danger">
+                                {% for error in form.non_field_errors %}{{ error }}<br>{% endfor %}
+                            </div>
+                        {% endif %}
+
+                        <div class="row">
+                            {# Mueve cada section para cambiar su orden; ajusta col-* para definir su ancho. #}
+                            <section class="col-12" aria-labelledby="datos-convenio-label">
+                                <div class="row">
+                                    <div class="mb-3 col-12 col-md-6">
+                                        <label for="{{ form.tipo_convenio.id_for_label }}" class="form-label">
+                                            {{ form.tipo_convenio.label }}{% if form.tipo_convenio.field.required %}
+                                                <span class="text-danger"> *</span>{% endif %}
+                                        </label>
+                                        {{ form.tipo_convenio }}
+                                        {% for error in form.tipo_convenio.errors %}
+                                            <div class="text-danger small" role="alert">{{ error }}</div>
+                                        {% endfor %}
+                                        {% if form.tipo_convenio.help_text %}
+                                            <div class="form-text">{{ form.tipo_convenio.help_text }}</div>{% endif %}
+                                    </div>
+                                    <div class="mb-3 col-12 col-md-6">
+                                        <label for="{{ form.tipo_establecimiento.id_for_label }}" class="form-label">
+                                            {{ form.tipo_establecimiento.label }}
+                                            {% if form.tipo_establecimiento.field.required %}
+                                                <span class="text-danger"> *</span>{% endif %}
+                                        </label>
+                                        {{ form.tipo_establecimiento }}
+                                        {% for error in form.tipo_establecimiento.errors %}
+                                            <div class="text-danger small" role="alert">{{ error }}</div>
+                                        {% endfor %}
+                                        {% if form.tipo_establecimiento.help_text %}
+                                            <div class="form-text">{{ form.tipo_establecimiento.help_text }}</div>{% endif %}
+                                    </div>
+                                </div>
+                            </section>
+
+                            <section class="col-12 mb-4" aria-labelledby="contacto-label">
+                                <div class="row">
+                                    <div class="mb-3 col-12 col-md-6 col-lg-4">
+                                        <label for="{{ form.nombre_contacto.id_for_label }}" class="form-label">
+                                            {{ form.nombre_contacto.label }}{% if form.nombre_contacto.field.required %}
+                                                <span class="text-danger"> *</span>{% endif %}
+                                        </label>
+                                        {{ form.nombre_contacto }}
+                                        {% for error in form.nombre_contacto.errors %}
+                                            <div class="text-danger small" role="alert">{{ error }}</div>
+                                        {% endfor %}
+                                        {% if form.nombre_contacto.help_text %}
+                                            <div class="form-text">{{ form.nombre_contacto.help_text }}</div>{% endif %}
+                                    </div>
+                                    <div class="mb-3 col-12 col-md-6 col-lg-4">
+                                        <label for="{{ form.correo_electronico.id_for_label }}" class="form-label">
+                                            {{ form.correo_electronico.label }}
+                                            {% if form.correo_electronico.field.required %}
+                                                <span class="text-danger"> *</span>{% endif %}
+                                        </label>
+                                        {{ form.correo_electronico }}
+                                        {% for error in form.correo_electronico.errors %}
+                                            <div class="text-danger small" role="alert">{{ error }}</div>
+                                        {% endfor %}
+                                        {% if form.correo_electronico.help_text %}
+                                            <div class="form-text">{{ form.correo_electronico.help_text }}</div>{% endif %}
+                                    </div>
+                                    <div class="mb-3 col-12 col-md-6 col-lg-4">
+                                        <label for="{{ form.numero_telefono.id_for_label }}" class="form-label">
+                                            {{ form.numero_telefono.label }}{% if form.numero_telefono.field.required %}
+                                                <span class="text-danger"> *</span>{% endif %}
+                                        </label>
+                                        {{ form.numero_telefono }}
+                                        {% for error in form.numero_telefono.errors %}
+                                            <div class="text-danger small" role="alert">{{ error }}</div>
+                                        {% endfor %}
+                                        {% if form.numero_telefono.help_text %}
+                                            <div class="form-text">{{ form.numero_telefono.help_text }}</div>{% endif %}
+                                    </div>
+                                </div>
+                            </section>
+
+                            <section class="col-12 mb-4" aria-labelledby="editor-convenio-label">
+                                <label id="editor-convenio-label" for="editor-convenio" class="form-label fw-bold">Contenido
+                                    del
+                                    convenio</label>
+                                <p id="editor-convenio-help" class="form-text">Prueba el editor. El contenido todavía no
+                                    se guarda.</p>
+                                <textarea id="editor-convenio" class="form-control" rows="18"
+                                          aria-describedby="editor-convenio-help">
         &lt;h1&gt;Convenio de Atención Primaria de Salud&lt;/h1&gt;
         &lt;p&gt;Escribe aquí el contenido del convenio. Puedes aplicar formatos, agregar listas y crear tablas.&lt;/p&gt;
         &lt;h2&gt;Objetivo del convenio&lt;/h2&gt;
@@ -30,11 +109,56 @@
         &lt;h2&gt;Compromisos&lt;/h2&gt;
         &lt;ul&gt;&lt;li&gt;Primer compromiso del convenio.&lt;/li&gt;&lt;li&gt;Segundo compromiso del convenio.&lt;/li&gt;&lt;/ul&gt;
     </textarea>
-</section>
+                            </section>
+
+                            <section class="col-12 mb-4" aria-labelledby="anexos-label" id="anexos-formset">
+                                <h6 id="anexos-label" class="mb-3">Anexos</h6>
+                                <p class="form-text">Agrega una fila por archivo. Formatos permitidos: XLSX, XLS, CSV,
+                                    PDF, DOC y DOCX.</p>
+                                {% if adjuntos_existentes %}
+                                    <h6>Archivos existentes</h6>
+                                    <ul>
+                                        {% for adjunto in adjuntos_existentes %}
+                                            <li>
+                                                <a href="{% url 'convenios_aps:archivo_download' adjunto.pk %}">{{ adjunto }}</a>
+                                            </li>
+                                        {% endfor %}
+                                    </ul>
+                                {% endif %}
+                                {{ anexos_formset.management_form }}
+                                {% for error in anexos_formset.non_form_errors %}
+                                    <div class="alert alert-danger">{{ error }}</div>{% endfor %}
+                                <div data-anexos-rows>
+                                    {% for anexo_form in anexos_formset %}
+                                        {% include 'convenios_aps/anexo_fila.html' with anexo=anexo_form %}
+                                    {% endfor %}
+                                </div>
+                                <template data-anexo-empty>
+                                    {% include 'convenios_aps/anexo_fila.html' with anexo=anexos_formset.empty_form %}
+                                </template>
+                                <button type="button" class="btn btn-outline-primary btn-sm" data-add-anexo>
+                                    <i class="bi bi-plus-circle me-1"></i>Agregar otro archivo
+                                </button>
+                            </section>
+                        </div>
+
+                        <div class="d-flex gap-2 justify-content-end">
+                            <a href="{{ list_url }}" class="btn btn-secondary"><i class="bi bi-x-circle me-1"></i>Cancelar</a>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-check2-circle me-1"></i>{{ submit_label|default:'Guardar' }}
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
 {% endblock %}
 
 {% block scripts %}
     {{ block.super }}
+    {{ form.media }}
+    <script src="{% static 'convenios_aps/js/convenio_form.js' %}?v=20261207-directo"></script>
     <script src="{% static 'core/libs/tinymce/js/tinymce/tinymce.min.js' %}"></script>
     <script src="{% static 'convenios_aps/js/convenio_editor.js' %}"></script>
     <script src="{% static 'convenios_aps/js/convenio_anexos.js' %}"></script>

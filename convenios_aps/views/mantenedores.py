@@ -1,10 +1,8 @@
 from ..models import TipoConvenioAPS
 from ..models import TipoEstablecimiento
-from ..models import UnidadOperativa
 from ..models import ArchivoConvenioAPS
 from ..forms import FormTipoConvenioAPS
 from ..forms import FormTipoEstablecimiento
-from ..forms import FormUnidadOperativa
 from ..forms import FormArchivoConvenioAPS
 from .base import ResourceListView, ResourceCreateView, ResourceUpdateView, ResourceDeactivateView
 from django.contrib.auth.decorators import login_required
@@ -44,12 +42,10 @@ class TipoConvenioAPSDeactivateView(ResourceDeactivateView):
     title = 'Tipos de convenio APS'
 
 
-
-
 class TipoEstablecimientoListView(ResourceListView):
     model = TipoEstablecimiento
     resource = 'tipo_establecimiento'
-    title = 'Tipos de establecimiento'
+    title = 'Hospitales o municipalidades'
     template_name = 'convenios_aps/tipo_establecimiento_list.html'
     columns = ('nombre',)
 
@@ -57,7 +53,7 @@ class TipoEstablecimientoListView(ResourceListView):
 class TipoEstablecimientoCreateView(ResourceCreateView):
     model = TipoEstablecimiento
     resource = 'tipo_establecimiento'
-    title = 'Tipos de establecimiento'
+    title = 'Hospitales o municipalidades'
     form_class = FormTipoEstablecimiento
     template_name = 'convenios_aps/tipo_establecimiento_form.html'
 
@@ -65,7 +61,7 @@ class TipoEstablecimientoCreateView(ResourceCreateView):
 class TipoEstablecimientoUpdateView(ResourceUpdateView):
     model = TipoEstablecimiento
     resource = 'tipo_establecimiento'
-    title = 'Tipos de establecimiento'
+    title = 'Hospitales o municipalidades'
     form_class = FormTipoEstablecimiento
     template_name = 'convenios_aps/tipo_establecimiento_form.html'
 
@@ -73,42 +69,7 @@ class TipoEstablecimientoUpdateView(ResourceUpdateView):
 class TipoEstablecimientoDeactivateView(ResourceDeactivateView):
     model = TipoEstablecimiento
     resource = 'tipo_establecimiento'
-    title = 'Tipos de establecimiento'
-
-
-
-
-class UnidadOperativaListView(ResourceListView):
-    model = UnidadOperativa
-    resource = 'unidad_operativa'
-    title = 'Unidades operativas'
-    template_name = 'convenios_aps/unidad_operativa_list.html'
-    columns = ('nombre', 'tipo_establecimiento__nombre')
-
-
-class UnidadOperativaCreateView(ResourceCreateView):
-    model = UnidadOperativa
-    resource = 'unidad_operativa'
-    title = 'Unidades operativas'
-    form_class = FormUnidadOperativa
-    template_name = 'convenios_aps/unidad_operativa_form.html'
-
-
-class UnidadOperativaUpdateView(ResourceUpdateView):
-    model = UnidadOperativa
-    resource = 'unidad_operativa'
-    title = 'Unidades operativas'
-    form_class = FormUnidadOperativa
-    template_name = 'convenios_aps/unidad_operativa_form.html'
-
-
-class UnidadOperativaDeactivateView(ResourceDeactivateView):
-    model = UnidadOperativa
-    resource = 'unidad_operativa'
-    title = 'Unidades operativas'
-
-
-
+    title = 'Hospitales o municipalidades'
 
 
 @login_required

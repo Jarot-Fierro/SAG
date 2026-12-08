@@ -7,10 +7,11 @@
 <div class="card table-responsive m-2 p-0">
 {% csrf_token %}
 <table id="convenioTable" class="table display w-100" data-url-edit="{{ edit_url_template }}" data-url-delete="{{ delete_url_template }}">
-<thead><tr><th>Tipo de convenio</th><th>Tipo de establecimiento</th><th>Unidad operativa</th><th>Contacto</th><th>Correo electrónico</th><th>Teléfono</th><th>Acciones</th></tr></thead><tbody></tbody></table>
+<thead><tr><th>Tipo de convenio</th><th>Hospital o municipalidad</th><th>Contacto</th><th>Correo electrónico</th><th>Teléfono</th><th>Acciones</th></tr></thead><tbody></tbody></table>
 </div>
 {% endblock %}
 {% block scripts %}
-<script src="{% static 'convenios_aps/js/convenio_datatable.js' %}"></script>
-<script src="{% static 'convenios_aps/js/convenio_modal.js' %}"></script>
+{{ block.super }}
+<script src="{% static 'convenios_aps/js/convenio_datatable.js' %}?v=20261207-flujo-directo"></script>
+<script src="{% static 'convenios_aps/js/convenio_modal.js' %}?v=20261207-flujo-directo"></script>
 {% endblock %}

@@ -1,32 +1,216 @@
-document.addEventListener('DOMContentLoaded', () => {
-    const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
-    const element = document.getElementById('archivoTable');
-    const token = document.querySelector('[name=csrfmiddlewaretoken]').value;
-    new DataTable(element, {
-        serverSide: true, processing: true, responsive: true, select: 'single',
-        pageLength: 10, lengthMenu: [10, 25, 50, 100], order: [[0, 'asc']],
-        ajax: {url: window.location.pathname + window.location.search, type: 'POST',
-               headers: {'X-CSRFToken': token}, data: {action: 'search'}, dataSrc: 'data'},
-        columns: [
-            {data: 'archivo', render: (data, type, row) => type === 'display' ? `<a href="${escapeHtml(row.download_url)}">${escapeHtml(data)}</a>` : data},
-            {data: null, orderable: false, searchable: false, columnControl: [], render: (data, type, row) => {
-                if (type !== 'display') return '';
-                const edit = element.dataset.urlEdit.replace('/0/', `/${row.id}/`);
-                const remove = element.dataset.urlDelete.replace('/0/', `/${row.id}/`);
-                return `<a class="btn btn-sm btn-outline-primary me-1" href="${escapeHtml(edit)}">Editar</a><button type="button" class="btn btn-sm btn-outline-danger btn-desactivar" data-url="${escapeHtml(remove)}">Desactivar</button>`;
-            }}
-        ],
-        buttons: {dom: {button: {className: 'btn btn-sm btn-outline-secondary'}}, buttons: [
-            {extend: 'copy', text: 'Copiar', exportOptions: {columns: ':not(:last-child)'}},
-            {extend: 'csv', text: 'CSV', exportOptions: {columns: ':not(:last-child)'}},
-            {extend: 'excel', text: 'Excel', exportOptions: {columns: ':not(:last-child)'}},
-            {extend: 'pdf', text: 'PDF', exportOptions: {columns: ':not(:last-child)'}},
-            {extend: 'print', text: 'Imprimir', exportOptions: {columns: ':not(:last-child)'}},
-            {text: 'Recargar', action: (e, dt) => dt.ajax.reload(null, false)},
-            {text: 'Limpiar', action: (e, dt) => dt.search('').columns().search('').draw()}
-        ]},
-        layout: {topStart: 'pageLength', top: 'buttons', topEnd: 'search', bottomStart: 'info', bottomEnd: 'paging'},
+document.addEventListener('DOMContentLoaded', function () {
+    const tableEl = document.querySelector('#archivoTable');
+    const urlEditTemplate = tableEl?.dataset.urlEdit || '';
+    const urlDeleteTemplate = tableEl?.dataset.urlDelete || '';
+
+    function getEditUrl(id) {
+        if (!urlEditTemplate || id === undefined || id === null || id === '') return '#';
+        return urlEditTemplate.replace('/0/', `/${id}/`).replace('/0', `/${id}`);
+    }
+
+    function getDeleteUrl(id) {
+        if (!urlDeleteTemplate || id === undefined || id === null || id === '') return '#';
+        return urlDeleteTemplate.replace('/0/', `/${id}/`).replace('/0', `/${id}`);
+    }
+
+    const csrfToken = document.querySelector(
+        '[name=csrfmiddlewaretoken]'
+    ).value;
+
+    function escapeHtml(value) {
+        return String(value ?? '').replace(/[&<>"']/g, character => ({
+            '&': '&amp;',
+            '<': '&lt;',
+            '>': '&gt;',
+            '"': '&quot;',
+            "'": '&#39;'
+        })[character]);
+    }
+
+    function renderDireccion(data, type, row) {
+        if (!data) {
+            return type === 'display'
+                ? '<span class="text-body-secondary">Sin asignar</span>'
+                : '';
+        }
+
+        if (type !== 'display') {
+            return data;
+        }
+
+        const label = escapeHtml(data);
+        const enlace = row.unidad_organizacional__direccion__enlace_google_maps;
+
+        if (!enlace) {
+            return label;
+        }
+
+        // Solo generar enlaces HTTP o HTTPS válidos.
+        let url;
+        try {
+            url = new URL(enlace);
+            if (!['http:', 'https:'].includes(url.protocol)) {
+                return label;
+            }
+        } catch {
+            return label;
+        }
+
+        return `
+        <a href="${escapeHtml(url.href)}"
+           class="text-decoration-none text-primary"
+           target="_blank"
+           rel="noopener noreferrer"
+           title="Abrir ubicación en Google Maps">
+            <i class="bi bi-geo-alt-fill me-1"></i>${label}
+        </a>
+    `;
+    }
+
+    let table = new DataTable('#archivoTable', {
+        paging: true,
+        processing: true,
+        select: {
+            style: 'single',
+            selector: 'td:not(:last-child)'
+        },
+        responsive: true,
+        pageLength: 10,
+        lengthMenu: [10, 25, 50, 100],
+        keyTable: true,
+        order: [[0, 'desc']],
+        buttons: {
+            dom: {
+                button: {
+                    className: 'btn btn-sm btn-outline-secondary'
+                }
+            },
+            buttons: [
+                {
+                    extend: 'copy',
+                    text: '<i class="bi bi-copy"></i> Copiar',
+                    attr: {title: 'Copiar', 'aria-label': 'Copiar'}
+                },
+                {
+                    extend: 'csv',
+                    text: '<i class="bi bi-filetype-csv"></i> CSV',
+                    attr: {title: 'Exportar CSV', 'aria-label': 'Exportar CSV'}
+                },
+                {
+                    extend: 'excel',
+                    text: '<i class="bi bi-file-earmark-excel"></i> XLS',
+                    attr: {title: 'Exportar Excel', 'aria-label': 'Exportar Excel'}
+                },
+                {
+                    extend: 'pdf',
+                    text: '<i class="bi bi-file-earmark-pdf"></i> PDF',
+                    attr: {title: 'Exportar PDF', 'aria-label': 'Exportar PDF'}
+                },
+                {
+                    extend: 'print',
+                    text: '<i class="bi bi-printer"></i> Imprimir',
+                    attr: {title: 'Imprimir', 'aria-label': 'Imprimir'}
+                },
+                {
+                    text: '<i class="bi bi-arrow-clockwise"></i> Recargar',
+                    attr: {
+                        title: 'Recargar tabla',
+                        'aria-label': 'Recargar tabla'
+                    },
+                    action: function (e, dt) {
+                        dt.ajax.reload(null, false);
+                    }
+                },
+                {
+                    text: '<i class="bi bi-eraser"></i> Limpiar',
+                    attr: {
+                        title: 'Limpiar filtros',
+                        'aria-label': 'Limpiar filtros'
+                    },
+                    action: function () {
+                        window.location.reload();
+                    }
+                }
+            ]
+        },
+        layout: {
+            topStart: 'pageLength',
+            top: 'buttons',
+            topEnd: 'search',
+            bottomStart: 'info',
+            bottomEnd: 'paging'
+        },
         columnControl: ['order'],
-        language: {url: 'https://cdn.datatables.net/plug-ins/2.3.6/i18n/es-ES.json', processing: 'Cargando datos...'}
+        serverSide: true,
+
+        ajax: {
+            url: window.location.pathname + window.location.search,
+            type: 'POST',
+            headers: {
+                'X-CSRFToken': csrfToken
+            },
+            data: {
+                'action': 'search'
+            },
+            dataSrc: 'data'
+        },
+
+        columns: [
+            {
+                data: 'archivo', defaultContent: '',
+                render: function (data, type, row) {
+                    if (type !== 'display') return data;
+                    return `<a href="${escapeHtml(row.download_url)}">${escapeHtml(data)}</a>`;
+                }
+            },
+            {
+                data: null,
+                defaultContent: '',
+                orderable: false,
+                searchable: false,
+                className: 'text-center',
+                render: function (data, type, row) {
+                    if (type !== 'display') return '';
+                    const rowId = row?.id ?? data?.id ?? '';
+                    const rowName = row?.nombre || row?.nombre_contacto || row?.archivo || `ID ${rowId}`;
+                    const editUrl = getEditUrl(rowId);
+                    const deleteUrl = getDeleteUrl(rowId);
+                    return `
+                        <div class="d-flex gap-1 justify-content-center">
+                            <a href="${escapeHtml(editUrl)}"
+                               class="btn btn-sm btn-outline-primary"
+                               title="Editar" aria-label="Editar" data-bs-toggle="tooltip">
+                                <i class="bi bi-pencil" aria-hidden="true"></i>
+                            </a>
+                            <button type="button"
+                                    class="btn btn-sm btn-outline-danger btn-desactivar"
+                                    data-id="${escapeHtml(rowId)}"
+                                    data-name="${escapeHtml(rowName)}"
+                                    data-url="${escapeHtml(deleteUrl)}"
+                                    title="Desactivar" aria-label="Desactivar" data-bs-toggle="tooltip">
+                                <i class="bi bi-trash" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                    `;
+                }
+            }
+        ],
+        columnDefs: [
+            {
+                targets: [-1],
+                columnControl: []
+            },
+        ],
+
+        ordering: {
+            indicators: false,
+            handler: false
+        },
+
+        language: {
+            url: 'https://cdn.datatables.net/plug-ins/2.3.6/i18n/es-ES.json',
+            processing: 'Cargando datos, por favor espera...'
+        }
     });
+
 });

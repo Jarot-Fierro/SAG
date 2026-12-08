@@ -28,12 +28,22 @@ __pycache__/
 *.egg
 dist/
 build/
+# Distribución pública de PDF.js necesaria para el visor.
+!core/static/core/libs/pdfjs-5.4.624/build/
+core/static/core/libs/pdfjs-5.4.624/build/*
+!core/static/core/libs/pdfjs-5.4.624/build/pdf.mjs
+!core/static/core/libs/pdfjs-5.4.624/build/pdf.worker.mjs
 .junie/
 
 # Media / archivos subidos
 uploads/
 media/
+# Activo público del sello; los documentos privados siguen excluidos.
+!firmas/static/firmas/media/
+firmas/static/firmas/media/*
+!firmas/static/firmas/media/sello_firmagob.png
 private_media/
+var/firmas/
 
 # Staticfiles colectivos (se generan)
 staticfiles/

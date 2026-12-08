@@ -1,5 +1,4 @@
 """Comportamiento común de los listados y formularios de convenios APS."""
-import json
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.db.models import Q
 from django.http import JsonResponse
@@ -104,10 +103,8 @@ class ResourceFormMixin(ResourceMixin):
         for field in form.fields.values():
             if hasattr(field, 'queryset'):
                 field.queryset = scoped(field.queryset.filter(is_active=True), self.request.user)
-        if 'unidad_operativa' in form.fields:
-            unidades = form.fields['unidad_operativa'].queryset
-            form.fields['tipo_establecimiento'].widget.attrs['data-unidades-operativas'] = json.dumps(
-                list(unidades.values('id', 'nombre', 'tipo_establecimiento_id')))
+        if hasattr(form, 'configure_dependent_selects'):
+            form.configure_dependent_selects()
         return form
 
     def form_valid(self, form):

@@ -2,6 +2,6 @@
 
 from .mantenedores import (
     FormArchivoConvenioAPS, FormTipoConvenioAPS,
-    FormTipoEstablecimiento, FormUnidadOperativa,
+    FormTipoEstablecimiento,
 )
 from .convenios import FormCrearConvenioAPS

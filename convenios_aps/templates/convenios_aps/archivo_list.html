@@ -11,6 +11,7 @@
 </div>
 {% endblock %}
 {% block scripts %}
-<script src="{% static 'convenios_aps/js/archivo_datatable.js' %}"></script>
-<script src="{% static 'convenios_aps/js/archivo_modal.js' %}"></script>
+{{ block.super }}
+<script src="{% static 'convenios_aps/js/archivo_datatable.js' %}?v=20261207-acciones-directas"></script>
+<script src="{% static 'convenios_aps/js/archivo_modal.js' %}?v=20261207-acciones-directas"></script>
 {% endblock %}

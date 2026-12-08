@@ -8,13 +8,7 @@ class CrearConvenioAPS(StandardModelEstablishment):
         'convenios_aps.TipoEstablecimiento',
         on_delete=models.PROTECT,
         related_name='convenios',
-        verbose_name='Tipo de establecimiento',
-    )
-    unidad_operativa = models.ForeignKey(
-        'convenios_aps.UnidadOperativa',
-        on_delete=models.PROTECT,
-        related_name='convenios',
-        verbose_name='Unidad operativa',
+        verbose_name='Hospital o municipalidad',
     )
     tipo_convenio = models.ForeignKey(
         'convenios_aps.TipoConvenioAPS',
@@ -25,6 +19,12 @@ class CrearConvenioAPS(StandardModelEstablishment):
     nombre_contacto = models.CharField(max_length=255, verbose_name='Nombre de contacto')
     correo_electronico = models.EmailField(verbose_name='Correo electrónico')
     numero_telefono = models.CharField(max_length=30, verbose_name='Número de teléfono')
+    documento_principal = models.TextField(
+        blank=True,
+        default='',
+        verbose_name='Documento principal',
+        help_text='Contenido HTML del documento principal del convenio.',
+    )
     archivos = models.ManyToManyField(
         'convenios_aps.ArchivoConvenioAPS',
         related_name='convenios',

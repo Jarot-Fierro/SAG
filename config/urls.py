@@ -67,6 +67,7 @@ def funcionarios(request):
 
 
 urlpatterns = [
+    path('firmas/', include('firmas.urls')),
     path('convenios-aps/', include('convenios_aps.urls')),
     path('admin/', admin.site.urls),
     path('funcionarios/v1/', funcionarios, name='funcionarios'),

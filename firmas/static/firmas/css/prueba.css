@@ -1,0 +1,12 @@
+.firma-preview { border: 1px solid #d5dee7; border-radius: .5rem; overflow: hidden; margin-bottom: 1.5rem; background: #fff; }
+.firma-preview-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; padding: 1rem; border-top: 4px solid #003b71; border-bottom: 1px solid #d5dee7; }
+.firma-preview-scroll { background: #e6ebf0; padding: 20px; overflow: auto; max-height: 78vh; min-height: 180px; }
+#pdf-stage { position: relative; margin: 0 auto; background: white; box-shadow: 0 3px 14px #18394c26; }
+#pdf-canvas { display: block; }
+#firma-overlay { position: absolute; outline: 2px dashed #0069a6; cursor: grab; touch-action: none; user-select: none; z-index: 1; }
+#firma-overlay:focus-visible { outline: 3px solid #d52b1e; outline-offset: 3px; }
+#firma-overlay.arrastrando { cursor: grabbing; outline-style: solid; }
+#firma-overlay img { position: absolute; left: 50%; top: 50%; pointer-events: none; user-select: none; }
+#firma-form input:not([type=hidden]):not([type=file]):not([type=checkbox]) { width: 100%; padding: .375rem .75rem; border: 1px solid #ced4da; border-radius: .375rem; }
+#preview-pagina { min-width: 4rem; }
+@media (min-width: 1200px) { .firma-preview { position: sticky; top: 1rem; } }

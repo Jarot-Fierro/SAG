@@ -20,28 +20,14 @@ class TipoConvenioAPS(StandardModelEstablishment):
 
 class TipoEstablecimiento(StandardModelEstablishment):
     nombre = models.CharField(max_length=100, verbose_name='Nombre')
-
-    class Meta:
-        verbose_name = 'Hospital o Institución'
-        verbose_name_plural = 'Hospitales o Instituciones'
-        ordering = ['nombre']
-
-    def __str__(self):
-        return self.nombre
-
-
-class UnidadOperativa(StandardModelEstablishment):
-    nombre = models.CharField(max_length=100, verbose_name='Nombre')
-    tipo_establecimiento = models.ForeignKey(
-        'convenios_aps.TipoEstablecimiento',
-        on_delete=models.CASCADE,
-        null=True,
-        blank=True,
+    tipos_convenio = models.ManyToManyField(
+        'convenios_aps.TipoConvenioAPS', related_name='destinatarios',
+        verbose_name='Tipos de convenio permitidos',
     )
 
     class Meta:
-        verbose_name = 'Unidad Operativa'
-        verbose_name_plural = 'Unidades Operativas'
+        verbose_name = 'Hospital o municipalidad'
+        verbose_name_plural = 'Hospitales o municipalidades'
         ordering = ['nombre']
 
     def __str__(self):

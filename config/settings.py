@@ -19,10 +19,11 @@ from dotenv import load_dotenv
 
 from config import db
 
-load_dotenv()
-
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+# Cargar siempre el .env de SAG, incluso cuando IIS o el IDE cambien el cwd.
+load_dotenv(BASE_DIR / '.env')
 
 # Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/6.0/howto/deployment/checklist/
@@ -109,6 +110,7 @@ INSTALLED_APPS = [
     'formularios.apps.FormulariosConfig',
     # CONVENIOS APS
     'convenios_aps.apps.ConveniosApsConfig',
+    'firmas.apps.FirmasConfig',
 ]
 
 X_FRAME_OPTIONS = os.getenv('X_FRAME_OPTIONS', 'ALLOWALL')
@@ -202,6 +204,13 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'
 
 MEDIA_ROOT = BASE_DIR / 'media'
 MEDIA_URL = os.getenv('MEDIA_URL', '/media/')
+
+# FirmaGob: firma atendida en certificación por defecto; credenciales exclusivas del servidor.
+FIRMAGOB_URL = os.getenv('FIRMAGOB_URL', 'https://api.firma.cert.digital.gob.cl/firma/v2/files/tickets')
+FIRMAGOB_ENTITY = os.getenv('FIRMAGOB_ENTITY', 'Servicio de Salud Arauco')
+FIRMAGOB_TOKEN_KEY = os.getenv('FIRMAGOB_TOKEN_KEY', '')
+FIRMAGOB_SECRET = os.getenv('FIRMAGOB_SECRET', '')
+FIRMAGOB_TIMEOUT = int(os.getenv('FIRMAGOB_TIMEOUT', '30'))
 
 DATA_UPLOAD_MAX_NUMBER_FIELDS = 10000
 

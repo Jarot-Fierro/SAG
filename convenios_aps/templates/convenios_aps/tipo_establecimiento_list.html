@@ -11,6 +11,7 @@
 </div>
 {% endblock %}
 {% block scripts %}
-<script src="{% static 'convenios_aps/js/tipo_establecimiento_datatable.js' %}"></script>
-<script src="{% static 'convenios_aps/js/tipo_establecimiento_modal.js' %}"></script>
+{{ block.super }}
+<script src="{% static 'convenios_aps/js/tipo_establecimiento_datatable.js' %}?v=20261207-flujo-directo"></script>
+<script src="{% static 'convenios_aps/js/tipo_establecimiento_modal.js' %}?v=20261207-flujo-directo"></script>
 {% endblock %}

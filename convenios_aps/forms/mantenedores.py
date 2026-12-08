@@ -2,7 +2,7 @@
 
 from django import forms
 
-from ..models import ArchivoConvenioAPS, TipoConvenioAPS, TipoEstablecimiento, UnidadOperativa
+from ..models import ArchivoConvenioAPS, TipoConvenioAPS, TipoEstablecimiento
 
 
 class FormTipoConvenioAPS(forms.ModelForm):
@@ -15,22 +15,11 @@ class FormTipoConvenioAPS(forms.ModelForm):
 class FormTipoEstablecimiento(forms.ModelForm):
     class Meta:
         model = TipoEstablecimiento
-        fields = ['nombre']
-        widgets = {'nombre': forms.TextInput(attrs={'class': 'form-control'})}
-
-
-class FormUnidadOperativa(forms.ModelForm):
-    class Meta:
-        model = UnidadOperativa
-        fields = ['nombre', 'tipo_establecimiento']
+        fields = ['nombre', 'tipos_convenio']
         widgets = {
             'nombre': forms.TextInput(attrs={'class': 'form-control'}),
-            'tipo_establecimiento': forms.Select(attrs={'class': 'form-select'}),
+            'tipos_convenio': forms.SelectMultiple(attrs={'class': 'form-select'}),
         }
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        self.fields['tipo_establecimiento'].required = True
 
 
 class FormArchivoConvenioAPS(forms.ModelForm):
