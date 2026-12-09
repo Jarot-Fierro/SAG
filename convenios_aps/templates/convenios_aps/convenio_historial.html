@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block title %}Historial del convenio{% endblock %}
+{% block sidebar %}{% include 'convenios_aps/sidebar.html' %}{% endblock %}
+{% block content %}
+<div class="m-3">
+    <h1 class="h4">Historial: {{ convenio }}</h1>
+    <a href="{{ editar_url }}" class="btn btn-secondary mb-3">Volver al borrador</a>
+    <p>Se muestran instantáneas del convenio, incluidos cambios de sus otros datos. Restaurar recupera solamente el contenido del documento.</p>
+    {% include 'edicion_documental/componentes/historial.html' %}
+    <nav aria-label="Páginas del historial">
+        {% if pagina.has_previous %}<a href="?page={{ pagina.previous_page_number }}">Anterior</a>{% endif %}
+        <span>Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span>
+        {% if pagina.has_next %}<a href="?page={{ pagina.next_page_number }}">Siguiente</a>{% endif %}
+    </nav>
+</div>
+{% endblock %}

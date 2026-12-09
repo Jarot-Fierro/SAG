@@ -1,6 +1,6 @@
 from django import forms
 
-from .servicios.apis_firmagob_otp import AparienciaFirma, ErrorFirma, MAX_PDF, validar_pdf_apariencia
+from .servicios.apis_firmagob import AparienciaFirma, ErrorFirma, MAX_PDF, validar_pdf_apariencia
 
 
 class AparienciaFirmaForm(forms.Form):
@@ -23,11 +23,9 @@ class AparienciaFirmaForm(forms.Form):
                                funcionario=self.funcionario)
 
 
-class FirmaForm(AparienciaFirmaForm):
-    documento = forms.FileField(
-        label='PDF a firmar',
-        widget=forms.ClearableFileInput(attrs={'accept': '.pdf,application/pdf', 'class': 'form-control'}),
-    )
+class AutorizacionFirmaForm(AparienciaFirmaForm):
+    """Campos comunes de autorización; cada subclase determina el PDF del servidor."""
+
     operacion = forms.CharField(widget=forms.HiddenInput)
     otp = forms.RegexField(
         label='OTP del funcionario', regex=r'^[0-9]{6}$',
@@ -36,17 +34,47 @@ class FirmaForm(AparienciaFirmaForm):
     )
     consentimiento = forms.BooleanField(label='He revisado el PDF y autorizo su firma con mi certificado.')
 
+    def obtener_pdf(self):
+        raise NotImplementedError
+
     def clean(self):
         datos = super().clean()
         if not self.errors:
-            documento = datos['documento']
             try:
-                validar_pdf_apariencia(documento.read(), self.apariencia())
+                validar_pdf_apariencia(self.obtener_pdf(), self.apariencia())
             except ErrorFirma as exc:
                 self.add_error(None, str(exc))
-            finally:
-                documento.seek(0)
         return datos
+
+
+class FirmaDocumentoForm(AutorizacionFirmaForm):
+    """Firma un PDF existente suministrado por la app; el POST no puede sustituirlo."""
+
+    def __init__(self, *args, pdf, **kwargs):
+        super().__init__(*args, **kwargs)
+        if not isinstance(pdf, (bytes, bytearray, memoryview)):
+            raise TypeError('pdf debe contener los bytes del documento autorizado por el servidor.')
+        self._pdf = bytes(pdf)
+
+    def obtener_pdf(self):
+        return self._pdf
+
+
+class FirmaForm(AutorizacionFirmaForm):
+    """Pantalla independiente: el usuario selecciona y sube su PDF."""
+
+    documento = forms.FileField(
+        label='PDF a firmar',
+        widget=forms.ClearableFileInput(attrs={'accept': '.pdf,application/pdf', 'class': 'form-control'}),
+    )
+
+    def obtener_pdf(self):
+        documento = self.cleaned_data['documento']
+        documento.seek(0)
+        try:
+            return documento.read()
+        finally:
+            documento.seek(0)
 
     def clean_documento(self):
         documento = self.cleaned_data['documento']

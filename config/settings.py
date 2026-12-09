@@ -110,6 +110,7 @@ INSTALLED_APPS = [
     'formularios.apps.FormulariosConfig',
     # CONVENIOS APS
     'convenios_aps.apps.ConveniosApsConfig',
+    'edicion_documental.apps.EdicionDocumentalConfig',
     'firmas.apps.FirmasConfig',
 ]
 
@@ -213,6 +214,8 @@ FIRMAGOB_SECRET = os.getenv('FIRMAGOB_SECRET', '')
 FIRMAGOB_TIMEOUT = int(os.getenv('FIRMAGOB_TIMEOUT', '30'))
 
 DATA_UPLOAD_MAX_NUMBER_FIELDS = 10000
+# HTML con imágenes embebidas (hasta 8 MB), más los datos del formulario.
+DATA_UPLOAD_MAX_MEMORY_SIZE = 10 * 1024 * 1024
 
 MESSAGE_TAGS = {
     messages.DEBUG: 'secondary',

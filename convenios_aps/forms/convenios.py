@@ -3,6 +3,8 @@
 import json
 
 from django import forms
+from edicion_documental.forms import ContenidoHTMLField
+from edicion_documental.widgets import EditorDocumentalWidget
 
 from ..models import CrearConvenioAPS
 from .mantenedores import FormArchivoConvenioAPS
@@ -14,11 +16,16 @@ AnexosConvenioFormSet = forms.formset_factory(
 
 
 class FormCrearConvenioAPS(forms.ModelForm):
+    documento_principal = ContenidoHTMLField(required=False, label='Contenido del convenio',
+                                             widget=EditorDocumentalWidget())
+    revision = forms.CharField(required=False, widget=forms.HiddenInput)
+
     class Meta:
         model = CrearConvenioAPS
         fields = [
             'tipo_convenio', 'tipo_establecimiento',
             'nombre_contacto', 'correo_electronico', 'numero_telefono',
+            'documento_principal',
         ]
         widgets = {
             'tipo_establecimiento': forms.Select(attrs={'class': 'form-select'}),
@@ -30,6 +37,8 @@ class FormCrearConvenioAPS(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        if self.instance.pk and not self.is_bound:
+            self.fields['revision'].initial = str(self.instance.history.latest().history_id)
         self.configure_dependent_selects()
 
     def configure_dependent_selects(self):

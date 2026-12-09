@@ -1,0 +1,17 @@
+{% for revision in revisiones %}
+<article class="card mb-3">
+    <div class="card-body">
+        <h2 class="h6">Revisión {{ revision.id }} · {{ revision.fecha }}</h2>
+        <p>{{ revision.usuario|default:'Usuario no disponible' }} · {{ revision.motivo|default:'Modificación del registro' }}</p>
+        <details>
+            <summary>Ver contenido HTML</summary>
+            <pre class="border p-3" style="white-space: pre-wrap">{{ revision.html }}</pre>
+        </details>
+        <form method="post" action="{{ revision.restaurar_url }}" class="mt-2">
+            {% csrf_token %}
+            <input type="hidden" name="revision" value="{{ revision_actual }}">
+            <button type="submit" class="btn btn-outline-primary btn-sm">Restaurar este contenido</button>
+        </form>
+    </div>
+</article>
+{% empty %}<p>No hay revisiones.</p>{% endfor %}

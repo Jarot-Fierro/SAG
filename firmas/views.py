@@ -10,9 +10,9 @@ from django.shortcuts import redirect, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_POST, require_http_methods
 
-from .forms_otp import AparienciaFirmaForm, FirmaForm
-from .servicios.apis_firmagob_otp import MAX_PDF, geometria_pdf
-from .servicios.apis_firmagob_otp import (
+from .forms import AparienciaFirmaForm, FirmaForm
+from .servicios.apis_firmagob import MAX_PDF, geometria_pdf
+from .servicios.apis_firmagob import (
     ErrorFirma, OperacionRepetida, carpeta_operacion,
     ErrorGuardadoFirma, firmar_y_guardar, imagen_firma, titular_usuario, validar_configuracion, CERTIFICACION,
 )

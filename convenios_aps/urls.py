@@ -1,9 +1,16 @@
 from django.urls import path
 from .views import mantenedores, convenios
+from .views import documentos
 
 app_name = 'convenios_aps'
 
 urlpatterns = [
+    path('documentos/descargar-html/', documentos.importar_documento, {'descargar_html': True}, name='documento_descargar_html'),
+    path('documentos/previsualizar-pdf/', documentos.previsualizar_pdf, name='documento_previsualizar_pdf'),
+    path('convenios/<int:pk>/documento/pdf/', documentos.descargar_pdf, name='documento_pdf'),
+    path('documentos/importar/', documentos.importar_documento, name='documento_importar'),
+    path('convenios/<int:pk>/documento/historial/', documentos.historial_documento, name='documento_historial'),
+    path('convenios/<int:pk>/documento/restaurar/<int:revision>/', documentos.restaurar_revision, name='documento_restaurar'),
     path('mantenedores/tipos-convenio/', mantenedores.TipoConvenioAPSListView.as_view(), name='tipo_convenio_list'),
     path('mantenedores/tipos-convenio/crear/', mantenedores.TipoConvenioAPSCreateView.as_view(), name='tipo_convenio_create'),
     path('mantenedores/tipos-convenio/<int:pk>/editar/', mantenedores.TipoConvenioAPSUpdateView.as_view(), name='tipo_convenio_update'),

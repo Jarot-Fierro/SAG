@@ -94,8 +94,10 @@ class ConveniosViewsTests(TestCase):
         response = self.client.get(url)
         self.assertContains(response, 'data-dependent-options')
         self.assertContains(response, 'convenio_form.js')
+        data['revision'] = str(convenio.history.latest().history_id)
         self.assertEqual(self.client.post(url, data).status_code, 302)
         self.assertEqual(convenio.archivos.count(), 2)
+        data['revision'] = str(convenio.history.latest().history_id)
         response = self.client.post(url, {
             **data, 'anexos-0-archivo': SimpleUploadedFile('nuevo.docx', b'Word'),
         })
@@ -171,3 +173,256 @@ class ConveniosViewsTests(TestCase):
         self.assertEqual(response.status_code, 302)
         destino = TipoEstablecimiento.objects.get(nombre='Hospital nuevo')
         self.assertEqual(list(destino.tipos_convenio.all()), [self.tipo_convenio])
+
+    def crear_borrador(self, html='<p>Primera versión</p>'):
+        response = self.client.post(reverse('convenios_aps:convenio_create'), {
+            **self.convenio_data(), 'documento_principal': html,
+        })
+        self.assertEqual(response.status_code, 302)
+        return CrearConvenioAPS.objects.get()
+
+    def test_documento_guardar_reabrir_historial_y_restaurar(self):
+        convenio = self.crear_borrador('<p>Primera versión</p><script>alert(1)</script>')
+        primera = convenio.history.latest()
+        self.assertNotIn('<script', convenio.documento_principal)
+        url = reverse('convenios_aps:convenio_update', args=[convenio.pk])
+        response = self.client.get(url)
+        self.assertContains(response, 'Primera versión')
+        self.assertContains(response, 'name="documento_principal"')
+        response = self.client.post(url, {
+            **self.convenio_data(), 'revision': primera.history_id,
+            'nombre_contacto': 'Contacto nuevo', 'documento_principal': '<p>Segunda versión</p>',
+        })
+        self.assertEqual(response.status_code, 302)
+        convenio.refresh_from_db()
+        segunda = convenio.history.latest()
+        self.assertEqual(segunda.history_user, self.user)
+        self.assertEqual(convenio.history.count(), 2)
+        historial = reverse('convenios_aps:documento_historial', args=[convenio.pk])
+        self.assertContains(self.client.get(historial), 'Segunda versión')
+        restaurar = reverse('convenios_aps:documento_restaurar', args=[convenio.pk, primera.history_id])
+        self.assertEqual(self.client.get(restaurar).status_code, 405)
+        response = self.client.post(restaurar, {'revision': segunda.history_id})
+        self.assertEqual(response.status_code, 302)
+        convenio.refresh_from_db()
+        self.assertEqual(convenio.documento_principal, '<p>Primera versión</p>')
+        self.assertEqual(convenio.nombre_contacto, 'Contacto nuevo')
+        self.assertEqual(convenio.history.count(), 3)
+        self.assertEqual(self.client.post(restaurar, {'revision': segunda.history_id}).status_code, 409)
+
+    def test_conflicto_no_sobrescribe_contenido(self):
+        convenio = self.crear_borrador()
+        anterior = convenio.history.latest().history_id
+        convenio.documento_principal = '<p>Edición de otra persona</p>'
+        convenio.save()
+        response = self.client.post(reverse('convenios_aps:convenio_update', args=[convenio.pk]), {
+            **self.convenio_data(), 'revision': anterior, 'documento_principal': '<p>Mi edición</p>',
+        })
+        self.assertContains(response, 'El convenio cambió')
+        self.assertContains(response, 'Mi edición')
+        convenio.refresh_from_db()
+        self.assertEqual(convenio.documento_principal, '<p>Edición de otra persona</p>')
+        self.assertEqual(convenio.history.count(), 2)
+
+    def test_documento_exige_datos_obligatorios(self):
+        data = self.convenio_data()
+        del data['nombre_contacto']
+        response = self.client.post(reverse('convenios_aps:convenio_create'), {
+            **data, 'documento_principal': '<p>Contenido sin contacto</p>',
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('nombre_contacto', response.context['form'].errors)
+        self.assertFalse(CrearConvenioAPS.objects.exists())
+
+    def test_importar_no_persiste_y_respeta_acceso(self):
+        from edicion_documental.tests.test_importacion import word_prueba
+        url = reverse('convenios_aps:documento_importar')
+        response = self.client.post(url, {'archivo': word_prueba()})
+        self.assertEqual(response.status_code, 200)
+        self.assertIn('Contenido importado', response.json()['html'])
+        self.assertFalse(CrearConvenioAPS.objects.exists())
+        self.assertFalse(ArchivoConvenioAPS.objects.exists())
+        self.assertEqual(self.client.post(url, {'archivo': SimpleUploadedFile('mal.docx', b'mal')}).status_code, 400)
+        self.client.force_login(self.sin_centro)
+        self.assertEqual(self.client.post(url, {'archivo': word_prueba()}).status_code, 403)
+        self.client.logout()
+        self.assertEqual(self.client.post(url).status_code, 302)
+
+    def test_descargar_html_adjunto_conserva_conversion_y_no_persiste(self):
+        from edicion_documental.servicios import importar_docx
+        from edicion_documental.tests.test_importacion import word_con_imagen_y_tab
+        esperado = importar_docx(word_con_imagen_y_tab()).html
+        url = reverse('convenios_aps:documento_descargar_html')
+        response = self.client.post(url, {'archivo': word_con_imagen_y_tab()})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response['Content-Type'], 'text/html; charset=utf-8')
+        self.assertIn('attachment;', response['Content-Disposition'])
+        self.assertIn('imagen_conversion.html', response['Content-Disposition'])
+        self.assertIn('no-store', response['Cache-Control'])
+        cuerpo = response.content.decode('utf-8').split('<body>\n', 1)[1].split('\n</body>', 1)[0]
+        self.assertEqual(cuerpo, esperado)
+        self.assertFalse(CrearConvenioAPS.objects.exists())
+        self.assertFalse(CrearConvenioAPS.history.exists())
+        pagina = self.client.get(reverse('convenios_aps:convenio_create'))
+        self.assertContains(pagina, 'data-download-url="' + url + '"')
+        self.assertContains(pagina, 'importador.js?v=html-adjunto-2')
+
+    def test_descargar_html_valida_archivo_acceso_y_csrf(self):
+        from django.test import Client
+        url = reverse('convenios_aps:documento_descargar_html')
+        self.assertEqual(self.client.get(url).status_code, 405)
+        self.assertEqual(self.client.post(url, {}).status_code, 400)
+        self.assertEqual(self.client.post(url, {'archivo': SimpleUploadedFile('mal.docx', b'mal')}).status_code, 400)
+        protegido = Client(enforce_csrf_checks=True)
+        protegido.force_login(self.user)
+        self.assertEqual(protegido.post(url).status_code, 403)
+        self.client.force_login(self.sin_centro)
+        self.assertEqual(self.client.post(url).status_code, 403)
+        self.client.logout()
+        self.assertEqual(self.client.post(url).status_code, 302)
+
+    def test_historial_y_restauracion_aislados_por_establecimiento(self):
+        convenio = self.crear_borrador()
+        revision = convenio.history.latest().history_id
+        otra_user = get_user_model().objects.create_user(username='otro', establecimiento=self.otro)
+        self.client.force_login(otra_user)
+        self.assertEqual(self.client.get(reverse('convenios_aps:documento_historial', args=[convenio.pk])).status_code, 404)
+        self.assertEqual(self.client.post(reverse('convenios_aps:documento_restaurar', args=[convenio.pk, revision]), {'revision': revision}).status_code, 404)
+
+    def test_importacion_y_restauracion_exigen_csrf(self):
+        from django.test import Client
+        convenio = self.crear_borrador()
+        cliente = Client(enforce_csrf_checks=True)
+        cliente.force_login(self.user)
+        self.assertEqual(cliente.post(reverse('convenios_aps:documento_importar')).status_code, 403)
+        self.assertEqual(cliente.post(reverse('convenios_aps:documento_restaurar', args=[convenio.pk, convenio.history.latest().history_id])).status_code, 403)
+
+    def test_descargar_pdf_usa_contenido_guardado_sin_modificar_historial(self):
+        from io import BytesIO
+        from pypdf import PdfReader
+        convenio = self.crear_borrador('<h1>Acuerdo vigente</h1><p>Versión guardada con atención y gestión.</p><table><tr><td>Compromiso aprobado</td></tr></table>')
+        historial = convenio.history.count()
+        actualizado = convenio.updated_at
+        url = reverse('convenios_aps:documento_pdf', args=[convenio.pk])
+        self.assertContains(self.client.get(reverse('convenios_aps:convenio_update', args=[convenio.pk])), url)
+        response = self.client.get(url, {'documento_principal': '<p>Contenido sin guardar</p>'})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response['Content-Type'], 'application/pdf')
+        self.assertEqual(response['Content-Disposition'], f'attachment; filename="convenio_{convenio.pk}.pdf"')
+        self.assertIn('no-store', response['Cache-Control'])
+        self.assertTrue(response.content.startswith(b'%PDF-'))
+        texto = '\n'.join(page.extract_text() for page in PdfReader(BytesIO(response.content)).pages)
+        self.assertIn('Acuerdo vigente', texto)
+        self.assertIn('atención y gestión', texto)
+        self.assertIn('Compromiso aprobado', texto)
+        self.assertNotIn('Contenido sin guardar', texto)
+        convenio.refresh_from_db()
+        self.assertEqual(convenio.updated_at, actualizado)
+        self.assertEqual(convenio.history.count(), historial)
+        self.assertEqual(self.client.post(url).status_code, 405)
+
+    def test_pdf_restringe_acceso_y_registros_inactivos(self):
+        convenio = self.crear_borrador()
+        url = reverse('convenios_aps:documento_pdf', args=[convenio.pk])
+        for user in [self.sin_centro, get_user_model().objects.create_user(username='pdf_otro', establecimiento=self.otro)]:
+            self.client.force_login(user)
+            self.assertEqual(self.client.get(url).status_code, 404)
+        self.client.logout()
+        self.assertEqual(self.client.get(url).status_code, 302)
+        self.client.force_login(self.user)
+        convenio.is_active = False
+        convenio.save()
+        self.assertEqual(self.client.get(url).status_code, 404)
+
+    def test_imagen_y_tabulaciones_sobreviven_guardado_historial_y_pdf(self):
+        from io import BytesIO
+        from pypdf import PdfReader
+        from edicion_documental.tests.test_importacion import word_con_imagen_y_tab
+        resultado = self.client.post(reverse('convenios_aps:documento_importar'), {'archivo': word_con_imagen_y_tab()})
+        self.assertEqual(resultado.status_code, 200)
+        html = resultado.json()['html']
+        convenio = self.crear_borrador(html)
+        primera = convenio.history.latest()
+        self.assertEqual(convenio.documento_principal, html)
+        url = reverse('convenios_aps:convenio_update', args=[convenio.pk])
+        self.assertContains(self.client.get(url), 'data:image/png;base64,')
+        response = self.client.post(url, {**self.convenio_data(), 'revision': primera.history_id,
+                                         'documento_principal': html + '<p>Cambio posterior</p>'})
+        self.assertEqual(response.status_code, 302)
+        convenio.refresh_from_db()
+        restaurar = reverse('convenios_aps:documento_restaurar', args=[convenio.pk, primera.history_id])
+        self.assertEqual(self.client.post(restaurar, {'revision': convenio.history.latest().history_id}).status_code, 302)
+        convenio.refresh_from_db()
+        self.assertEqual(convenio.documento_principal, html)
+        self.assertEqual(convenio.history.count(), 3)
+        historial = self.client.get(reverse('convenios_aps:documento_historial', args=[convenio.pk]))
+        self.assertContains(historial, '[imagen embebida]')
+        self.assertNotContains(historial, 'data:image/png;base64,')
+        pdf = self.client.get(reverse('convenios_aps:documento_pdf', args=[convenio.pk]))
+        self.assertEqual(pdf.status_code, 200)
+        reader = PdfReader(BytesIO(pdf.content))
+        self.assertGreater(len(reader.pages[0].images), 0)
+        self.assertIn('Texto', reader.pages[0].extract_text())
+
+    def test_preview_pdf_antes_de_crear_no_exige_datos_ni_persiste(self):
+        from io import BytesIO
+        from pypdf import PdfReader
+        from edicion_documental.servicios import importar_docx
+        from edicion_documental.tests.test_importacion import word_con_imagen_y_tab
+        formulario = self.client.get(reverse('convenios_aps:convenio_create'))
+        self.assertContains(formulario, 'data-documental-preview')
+        self.assertContains(formulario, 'Vista previa PDF')
+        self.assertContains(formulario, 'preview_pdf.js')
+        html = importar_docx(word_con_imagen_y_tab()).html
+        response = self.client.post(reverse('convenios_aps:documento_previsualizar_pdf'), {'contenido': html})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response['Content-Type'], 'application/pdf')
+        self.assertIn('no-store', response['Cache-Control'])
+        reader = PdfReader(BytesIO(response.content))
+        self.assertIn('Texto', reader.pages[0].extract_text())
+        self.assertGreater(len(reader.pages[0].images), 0)
+        self.assertFalse(CrearConvenioAPS.objects.exists())
+        self.assertFalse(CrearConvenioAPS.history.exists())
+        self.assertFalse(ArchivoConvenioAPS.objects.exists())
+
+    def test_preview_muestra_cambios_sin_modificar_convenio_ni_historial(self):
+        from io import BytesIO
+        from pypdf import PdfReader
+        convenio = self.crear_borrador('<p>Contenido guardado</p>')
+        historial = convenio.history.count()
+        actualizado = convenio.updated_at
+        url = reverse('convenios_aps:documento_previsualizar_pdf')
+        response = self.client.post(url, {'contenido': '<p>Cambio pendiente</p><script>Contenido peligroso</script>', 'registro_id': convenio.pk})
+        self.assertEqual(response.status_code, 200)
+        texto = '\n'.join(p.extract_text() for p in PdfReader(BytesIO(response.content)).pages)
+        self.assertIn('Cambio pendiente', texto)
+        self.assertNotIn('Contenido guardado', texto)
+        self.assertNotIn('Contenido peligroso', texto)
+        convenio.refresh_from_db()
+        self.assertEqual(convenio.documento_principal, '<p>Contenido guardado</p>')
+        self.assertEqual(convenio.updated_at, actualizado)
+        self.assertEqual(convenio.history.count(), historial)
+        descarga = self.client.get(reverse('convenios_aps:documento_pdf', args=[convenio.pk]))
+        self.assertIn('Contenido guardado', PdfReader(BytesIO(descarga.content)).pages[0].extract_text())
+
+    def test_preview_pdf_permisos_validacion_y_csrf(self):
+        from django.test import Client
+        convenio = self.crear_borrador()
+        url = reverse('convenios_aps:documento_previsualizar_pdf')
+        self.assertEqual(self.client.get(url).status_code, 405)
+        self.assertEqual(self.client.post(url, {}).status_code, 400)
+        self.assertEqual(self.client.post(url, {'contenido': '<p>Texto</p>', 'registro_id': 'invalido'}).status_code, 400)
+        protegido = Client(enforce_csrf_checks=True)
+        protegido.force_login(self.user)
+        self.assertEqual(protegido.post(url, {'contenido': '<p>Texto</p>'}).status_code, 403)
+        otro = get_user_model().objects.create_user(username='preview_otro', establecimiento=self.otro)
+        self.client.force_login(otro)
+        self.assertEqual(self.client.post(url, {'contenido': '<p>Texto</p>', 'registro_id': convenio.pk}).status_code, 404)
+        self.client.force_login(self.sin_centro)
+        self.assertEqual(self.client.post(url, {'contenido': '<p>Texto</p>'}).status_code, 403)
+        self.client.force_login(self.user)
+        convenio.is_active = False
+        convenio.save()
+        self.assertEqual(self.client.post(url, {'contenido': '<p>Texto</p>', 'registro_id': convenio.pk}).status_code, 404)
+        self.client.logout()
+        self.assertEqual(self.client.post(url, {'contenido': '<p>Texto</p>'}).status_code, 302)

@@ -1,0 +1,89 @@
+{% load static %}
+        {% if certificacion %}
+            <p class="alert alert-info">Certificación: prueba de firma atendida con OTP. Las firmas no tienen validez productiva.</p>
+        {% else %}
+            <p class="alert alert-warning">Producción: al autorizar se solicitará una firma real con el certificado del funcionario.</p>
+        {% endif %}
+        <p>Revise el documento y la posición del sello antes de autorizar su firma con el OTP de su certificado. Se guardarán el PDF original y el firmado.</p>
+        {% if error_funcionario %}
+            <p class="alert alert-danger" role="alert">{{ error_funcionario }}</p>
+        {% endif %}
+        {% if funcionario_firma %}
+        <dl class="row border rounded p-3 mx-0 mb-3" aria-label="Datos del funcionario para la etiqueta">
+            <dt class="col-sm-3">Nombre completo</dt><dd class="col-sm-9">{{ funcionario_firma.nombre }}</dd>
+            <dt class="col-sm-3">Cargo</dt><dd class="col-sm-9">{{ funcionario_firma.cargo }}</dd>
+            <dt class="col-sm-3">Institución</dt><dd class="col-sm-9">{{ funcionario_firma.institucion }}</dd>
+        </dl>
+        {% endif %}
+        <form method="post" enctype="multipart/form-data" id="firma-form" action="{{ form_action|default:'' }}"
+              data-documento-url="{{ documento_url|default:'' }}"
+              data-etiqueta-url="{{ etiqueta_url }}"
+              data-geometria-url="{{ geometria_url }}"
+              data-pdfjs-url="{% static 'core/libs/pdfjs-5.4.624/build/pdf.mjs' %}"
+              data-worker-url="{% static 'core/libs/pdfjs-5.4.624/build/pdf.worker.mjs' %}"
+              data-pdf-assets="{% static 'core/libs/pdfjs-5.4.624/' %}">
+            {% csrf_token %}
+            {{ form.operacion }}
+            {% for error in form.non_field_errors %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endfor %}
+            {% for error in form.operacion.errors %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endfor %}
+            <div class="row g-4"><div class="col-xl-4">
+            {% if form.documento %}
+            <div class="mb-3">
+                {{ form.documento.label_tag }} {{ form.documento }}
+                <div class="form-text">Tamaño máximo del PDF: 3,7 MB.</div>
+                {% for error in form.documento.errors %}<p class="text-danger" role="alert">{{ error }}</p>{% endfor %}
+            </div>
+            {% else %}
+            <p><strong>PDF:</strong> {{ documento_nombre }}</p>
+            {% endif %}
+            <fieldset class="border rounded p-3 mb-3">
+                <legend class="float-none w-auto px-2 fs-5">Firma visible en el PDF</legend>
+                <p>El nombre, cargo e institución se cargan desde la ficha del funcionario. Personalice el encabezado y arrastre la etiqueta sobre el PDF para ubicarla.</p>
+                <div class="row">
+                {% for campo in form.visible_fields %}{% if campo.name != 'documento' and campo.name != 'otp' and campo.name != 'consentimiento' %}
+                    <div class="col-md-6 col-xl-12 mb-3">
+                        {{ campo.label_tag }}<div>{{ campo }}</div>
+                        {% if campo.help_text %}<div class="form-text">{{ campo.help_text }}</div>{% endif %}
+                        {% for error in campo.errors %}<p class="text-danger" role="alert">{{ error }}</p>{% endfor %}
+                    </div>
+                {% endif %}{% endfor %}
+                </div>
+                <p class="form-text mb-0">Posición medida desde la esquina inferior izquierda, en puntos (72 pt = 2,54 cm). Deje espacio libre para evitar cubrir el contenido y mantenga el recuadro dentro de la página.</p>
+            </fieldset>
+            </div><div class="col-xl-8">
+                <section class="firma-preview" aria-label="Vista previa del documento">
+                    <div class="firma-preview-toolbar">
+                        <div><strong>Vista previa</strong><div class="small text-muted">Arrastre la firma. También puede usar las flechas del teclado.</div></div>
+                        <div class="d-flex align-items-center gap-2">
+                            <label for="preview-pagina">Página</label>
+                            <select id="preview-pagina" class="form-select form-select-sm" disabled aria-label="Página de la vista previa"></select>
+                            <span id="preview-total" class="text-nowrap small"></span>
+                        </div>
+                    </div>
+                    <p id="preview-estado" class="p-3 mb-0" role="status" aria-live="polite">Seleccione un PDF para visualizarlo.</p>
+                    <div class="firma-preview-scroll" id="preview-scroll">
+                        <div id="pdf-stage" hidden>
+                            <canvas id="pdf-canvas" aria-label="Contenido de la página PDF"></canvas>
+                            <div id="firma-overlay" tabindex="0" role="button" aria-label="Mover firma: arrastre o use las flechas del teclado" hidden>
+                                <img id="firma-imagen" alt="Vista previa de la firma institucional" draggable="false">
+                            </div>
+                        </div>
+                    </div>
+                    <p class="small text-muted p-3 mb-0">La fecha de solicitud se actualizará al firmar. SAG comprueba el tamaño y orientación de las páginas sin guardar el PDF de la vista previa. Se envía a FirmaGob al pulsar «Firmar y guardar».</p>
+                </section>
+            </div></div>
+            <fieldset class="border rounded p-3 mb-3">
+                <legend class="float-none w-auto px-2 fs-5">Autorizar firma</legend>
+                <div class="mb-3">{{ form.otp.label_tag }} {{ form.otp }}
+                    {% for error in form.otp.errors %}<p class="text-danger" role="alert">{{ error }}</p>{% endfor %}
+                    <div class="form-text">Ingrese el código vigente de su autenticador. No se guarda ni se envía en la vista previa.</div>
+                </div>
+                <div>{{ form.consentimiento }} {{ form.consentimiento.label_tag }}
+                    {% for error in form.consentimiento.errors %}<p class="text-danger" role="alert">{{ error }}</p>{% endfor %}
+                </div>
+            </fieldset>
+            <button type="submit" class="btn btn-primary" id="firmar" disabled>Firmar y guardar</button>
+            <a href="{{ nuevo_documento_url }}" class="btn btn-outline-secondary">Nuevo documento</a>
+            {% if volver_url %}<a href="{{ volver_url }}" class="btn btn-outline-secondary">Volver</a>{% endif %}
+            <p id="progreso" class="mt-3" role="status" hidden>Firmando y guardando el documento…</p>
+        </form>

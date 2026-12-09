@@ -1,0 +1,36 @@
+{% load static %}
+<div class="my-3" data-documental-preview data-editor="{{ editor_id }}"
+     data-url="{{ preview_url }}" data-registro-id="{{ object.pk|default:'' }}"
+     data-pdfjs-url="{% static 'core/libs/pdfjs-5.4.624/build/pdf.mjs' %}"
+     data-worker-url="{% static 'core/libs/pdfjs-5.4.624/build/pdf.worker.mjs' %}"
+     data-assets-url="{% static 'core/libs/pdfjs-5.4.624/' %}">
+    <button type="button" class="btn btn-outline-primary" data-preview-generate
+            aria-controls="{{ editor_id }}-preview" aria-expanded="false" aria-haspopup="dialog">
+        <i class="bi bi-file-earmark-pdf me-1"></i>Vista previa PDF
+    </button>
+    <dialog id="{{ editor_id }}-preview" data-preview-panel class="documental-pdf-dialog border-0 p-0"
+            aria-labelledby="{{ editor_id }}-preview-title" hidden>
+        <div class="documental-pdf-layout">
+          <div class="p-3 pb-0">
+            <h2 id="{{ editor_id }}-preview-title" class="h5">Vista previa del contenido actual</h2>
+            <p class="form-text">Incluye los cambios del editor. No guarda el borrador ni modifica el historial.</p>
+            <div class="d-flex align-items-center gap-2 flex-wrap mb-2">
+                <button type="button" class="btn btn-sm btn-outline-primary" data-preview-refresh>Actualizar vista previa</button>
+                <span data-preview-total>0 páginas</span>
+                <label for="{{ editor_id }}-preview-zoom">Zoom</label>
+                <select id="{{ editor_id }}-preview-zoom" data-preview-zoom class="form-select form-select-sm" style="width:auto" disabled>
+                    <option value="fit">Ajustar al ancho</option>
+                    <option value="0.75">75 %</option><option value="1">100 %</option>
+                    <option value="1.25">125 %</option><option value="1.5">150 %</option>
+                </select>
+                <button type="button" class="btn btn-sm btn-outline-secondary ms-auto" data-preview-close>Cerrar vista previa</button>
+            </div>
+            <p data-preview-message role="status" aria-live="polite" class="form-text"></p>
+            <p data-preview-stale class="text-warning-emphasis" hidden>El contenido cambió. Pulse «Actualizar vista previa» para ver esos cambios.</p>
+          </div>
+            <div data-preview-scroll class="documental-pdf-scroll bg-body-secondary" tabindex="0" aria-label="Documento PDF completo. Desplácese para recorrer las páginas.">
+                <div data-preview-pages class="documental-pdf-pages"></div>
+            </div>
+        </div>
+    </dialog>
+</div>

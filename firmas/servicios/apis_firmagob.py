@@ -375,7 +375,7 @@ def firmar_pdf(pdf, titular, otp, *, apariencia=None):
         raise ErrorFirma('FirmaGob devolvió un resultado inválido o una firma fallida.') from None
 
 
-def firmar_y_guardar(pdf, usuario_id, operacion, titular, otp, *, apariencia=None):
+def firmar_y_guardar(pdf, usuario_id, operacion, titular, otp, *, apariencia=None, referencia=None):
     """Reserva la operación antes de firmar y conserva el original si falla la API.
 
     La carpeta exclusiva evita firmas duplicadas al reenviar el mismo formulario.
@@ -407,6 +407,7 @@ def firmar_y_guardar(pdf, usuario_id, operacion, titular, otp, *, apariencia=Non
             'institucion': titular.datos.institucion, 'entidad': titular.entidad,
             'purpose': 'Propósito General', 'fecha': datetime.now(ZoneInfo('UTC')).isoformat(),
             'checksum_original': hashlib.sha256(pdf).hexdigest(),
+            'referencia': referencia,
         }, ensure_ascii=False), encoding='utf-8')
     except OSError:
         raise ErrorFirma('No se pudo guardar el original. No se envió el PDF a FirmaGob.') from None

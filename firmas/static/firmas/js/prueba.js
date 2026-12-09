@@ -157,16 +157,25 @@ async function loadFile() {
     pageSelect.disabled = true;
     pageSelect.replaceChildren();
     document.getElementById('preview-total').textContent = '';
-    const file = field('documento').files[0];
-    loading = Boolean(file);
+    let file = field('documento')?.files[0];
+    const fixedUrl = form.dataset.documentoUrl;
+    loading = Boolean(file || fixedUrl);
     updateStatus();
-    if (!file) return;
+    if (!file && !fixedUrl) return;
     try {
+        if (fixedUrl) {
+            const response = await fetch(fixedUrl, {credentials: 'same-origin'});
+            if (!response.ok || !(response.headers.get('Content-Type') || '').startsWith('application/pdf')) {
+                throw new Error('No se pudo cargar el documento autorizado. Revise sus permisos.');
+            }
+            file = await response.blob();
+        }
         if (file.size > 3700000) throw new Error('Seleccione un PDF de hasta 3,7 MB.');
         const data = await file.arrayBuffer();
         if (version !== loadVersion) return;
         const body = new FormData();
-        body.append('documento', file);
+        // En documentos existentes, la vista vuelve a obtener sus bytes del servidor.
+        if (!fixedUrl) body.append('documento', file);
         const response = await fetch(form.dataset.geometriaUrl, {
             method: 'POST', credentials: 'same-origin',
             headers: {'X-CSRFToken': field('csrfmiddlewaretoken').value}, body,
@@ -268,7 +277,7 @@ window.addEventListener('pageshow', () => { submitting = false; document.getElem
 try {
     pdfjs = await import(new URL(form.dataset.pdfjsUrl, location.href).href);
     pdfjs.GlobalWorkerOptions.workerSrc = new URL(form.dataset.workerUrl, location.href).href;
-    field('documento').addEventListener('change', loadFile);
+    field('documento')?.addEventListener('change', loadFile);
     await Promise.all([updateStamp(), loadFile()]);
 } catch {
     documentError = 'No se pudo iniciar el visor PDF. Recargue la página o contacte al administrador.';

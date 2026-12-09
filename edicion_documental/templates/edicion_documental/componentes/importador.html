@@ -1,0 +1,9 @@
+<div class="mb-3" data-importador-documental data-url="{{ importar_url }}" data-download-url="{{ descargar_html_url }}" data-target="{{ editor_id }}">
+    <label class="form-label" for="{{ editor_id }}-word">Importar Word (.docx, máximo 10 MB)</label>
+    <input id="{{ editor_id }}-word" type="file" accept=".docx" class="form-control mb-2">
+    <button type="button" class="btn btn-outline-primary btn-sm" data-importar-word>Importar Word</button>
+    {% if descargar_html_url %}<button type="button" class="btn btn-outline-secondary btn-sm" data-descargar-html>Descargar HTML de conversión</button>{% endif %}
+    <p class="form-text mb-1">La descarga permite revisar la conversión del archivo seleccionado antes de cargarla en el editor.</p>
+    <p class="form-text">Se importan texto, imágenes y tablas con su formato compatible. La paginación puede variar respecto de Word.</p>
+    <div role="status" aria-live="polite" class="form-text"></div>
+</div>

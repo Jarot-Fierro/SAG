@@ -4,6 +4,10 @@
 {% block title %}{{ title }}{% endblock %}
 {% block sidebar %}{% include 'convenios_aps/sidebar.html' %}{% endblock %}
 {% block buttons %}
+    {% if object %}
+        <a href="{% url 'convenios_aps:documento_pdf' pk=object.pk %}" class="btn btn-sm btn-outline-primary"><i
+                class="bi bi-file-earmark-pdf me-1"></i>Descargar PDF</a>
+    {% endif %}
     <a href="{{ list_url }}" class="btn btn-sm btn-secondary"><i class="bi bi-arrow-left-circle me-1"></i>Volver</a>
 {% endblock %}
 
@@ -95,20 +99,24 @@
                             </section>
 
                             <section class="col-12 mb-4" aria-labelledby="editor-convenio-label">
-                                <label id="editor-convenio-label" for="editor-convenio" class="form-label fw-bold">Contenido
-                                    del
-                                    convenio</label>
-                                <p id="editor-convenio-help" class="form-text">Prueba el editor. El contenido todavía no
-                                    se guarda.</p>
-                                <textarea id="editor-convenio" class="form-control" rows="18"
-                                          aria-describedby="editor-convenio-help">
-        &lt;h1&gt;Convenio de Atención Primaria de Salud&lt;/h1&gt;
-        &lt;p&gt;Escribe aquí el contenido del convenio. Puedes aplicar formatos, agregar listas y crear tablas.&lt;/p&gt;
-        &lt;h2&gt;Objetivo del convenio&lt;/h2&gt;
-        &lt;p&gt;Describe el propósito y los compromisos de las partes.&lt;/p&gt;
-        &lt;h2&gt;Compromisos&lt;/h2&gt;
-        &lt;ul&gt;&lt;li&gt;Primer compromiso del convenio.&lt;/li&gt;&lt;li&gt;Segundo compromiso del convenio.&lt;/li&gt;&lt;/ul&gt;
-    </textarea>
+                              <div class="container">
+                                {{ form.revision }}
+                                {% url 'convenios_aps:documento_importar' as importar_url %}
+                                {% url 'convenios_aps:documento_descargar_html' as descargar_html_url %}
+                                {% include 'edicion_documental/componentes/importador.html' with editor_id=form.documento_principal.id_for_label %}
+                                <label for="{{ form.documento_principal.id_for_label }}"
+                                       class="form-label fw-bold">{{ form.documento_principal.label }}</label>
+                                {{ form.documento_principal }}
+                                {% url 'convenios_aps:documento_previsualizar_pdf' as preview_url %}
+                                {% include 'edicion_documental/componentes/preview_pdf.html' with editor_id=form.documento_principal.id_for_label %}
+                                {% for error in form.documento_principal.errors %}
+                                    <div class="text-danger">{{ error }}</div>{% endfor %}
+                                <p class="form-text">Guarde el borrador para conservar el contenido y su historial. La
+                                    descarga PDF utiliza la última versión guardada.</p>
+                                {% if object %}
+                                    <a href="{% url 'convenios_aps:documento_historial' pk=object.pk %}">Ver historial
+                                        del documento</a>{% endif %}
+                              </div>
                             </section>
 
                             <section class="col-12 mb-4" aria-labelledby="anexos-label" id="anexos-formset">
@@ -145,7 +153,7 @@
                         <div class="d-flex gap-2 justify-content-end">
                             <a href="{{ list_url }}" class="btn btn-secondary"><i class="bi bi-x-circle me-1"></i>Cancelar</a>
                             <button type="submit" class="btn btn-primary">
-                                <i class="bi bi-check2-circle me-1"></i>{{ submit_label|default:'Guardar' }}
+                                <i class="bi bi-check2-circle me-1"></i>Guardar borrador
                             </button>
                         </div>
                     </form>
@@ -159,7 +167,5 @@
     {{ block.super }}
     {{ form.media }}
     <script src="{% static 'convenios_aps/js/convenio_form.js' %}?v=20261207-directo"></script>
-    <script src="{% static 'core/libs/tinymce/js/tinymce/tinymce.min.js' %}"></script>
-    <script src="{% static 'convenios_aps/js/convenio_editor.js' %}"></script>
     <script src="{% static 'convenios_aps/js/convenio_anexos.js' %}"></script>
 {% endblock %}

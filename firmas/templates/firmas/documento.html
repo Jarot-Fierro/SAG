@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}{{ titulo_pagina }}{% endblock %}
+{% block styles %}
+<link rel="stylesheet" href="{% static 'firmas/css/prueba.css' %}">
+{% endblock %}
+{% block content %}
+<div class="app-content"><div class="container-fluid"><div class="card"><div class="card-body">
+    {% include 'firmas/componentes/formulario.html' %}
+</div></div></div></div>
+{% endblock %}
+{% block scripts %}
+<script type="module" src="{% static 'firmas/js/prueba.js' %}"></script>
+{% endblock %}
