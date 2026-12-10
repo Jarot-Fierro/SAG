@@ -1,8 +1,6 @@
-import base64
-from pathlib import Path
+from .pdf_assets import logo_servicio_data_uri
 
 from django.contrib.auth.decorators import login_required
-from django.contrib.staticfiles import finders
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
 from django.db.models import Q, F
@@ -201,9 +199,7 @@ def acta(request, pk):
     if timezone.is_aware(fecha_emision):
         fecha_emision = timezone.localtime(fecha_emision)
     contexto = {'entrega': entrega, 'fecha_emision': fecha_emision}
-    logo_path = finders.find('core/media/logo_ssa.png')
-    if logo_path:
-        contexto['logo_servicio'] = 'data:image/png;base64,' + base64.b64encode(Path(logo_path).read_bytes()).decode('ascii')
+    contexto['logo_servicio'] = logo_servicio_data_uri()
     html = render_to_string('inventario_tic/estaciones/acta.html', contexto, request=request)
     response = HttpResponse(content_type='application/pdf')
     response['Content-Disposition'] = f'inline; filename="acta_estacion_{entrega.pk}.pdf"'

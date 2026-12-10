@@ -1,7 +1,5 @@
-import base64
-from pathlib import Path
+from .pdf_assets import logo_servicio_data_uri
 
-from django.contrib.staticfiles import finders
 from django.contrib.auth.decorators import login_required
 from django.http import HttpResponse, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404
@@ -38,6 +36,7 @@ def generar_acta_celulares(request, pk):
     if timezone.is_aware(fecha_emision):
         fecha_emision = timezone.localtime(fecha_emision)
     contexto = {'celular': celular, 'fecha_emision': fecha_emision}
+    contexto['logo_servicio'] = logo_servicio_data_uri()
     html_string = render_to_string('inventario_tic/pdf_acta_celulares.html', contexto, request=request)
     response = HttpResponse(content_type='application/pdf')
     response['Content-Disposition'] = f'inline; filename="acta_celular_{celular.imei}.pdf"'
@@ -66,6 +65,7 @@ def generar_acta_impresoras(request, pk):
     if timezone.is_aware(fecha_emision):
         fecha_emision = timezone.localtime(fecha_emision)
     contexto = {'impresora': impresora, 'fecha_emision': fecha_emision}
+    contexto['logo_servicio'] = logo_servicio_data_uri()
     html_string = render_to_string('inventario_tic/pdf_acta_impresora.html', contexto, request=request)
     response = HttpResponse(content_type='application/pdf')
     response['Content-Disposition'] = f'inline; filename="acta_impresora_{impresora.numero_serie}.pdf"'
@@ -92,9 +92,7 @@ def generar_acta_monitores(request, pk):
     if timezone.is_aware(fecha_emision):
         fecha_emision = timezone.localtime(fecha_emision)
     contexto = {'monitor': monitor, 'fecha_emision': fecha_emision}
-    logo_path = finders.find('core/media/logo_ssa.png')
-    if logo_path:
-        contexto['logo_servicio'] = 'data:image/png;base64,' + base64.b64encode(Path(logo_path).read_bytes()).decode('ascii')
+    contexto['logo_servicio'] = logo_servicio_data_uri()
     html_string = render_to_string('inventario_tic/pdf_acta_monitores.html', contexto, request=request)
     response = HttpResponse(content_type='application/pdf')
     response['Content-Disposition'] = f'inline; filename="acta_monitor_{monitor.codigo_inventario}.pdf"'
@@ -123,9 +121,7 @@ def generar_acta_computadores(request, pk):
     if timezone.is_aware(fecha_emision):
         fecha_emision = timezone.localtime(fecha_emision)
     contexto = {'computador': computador, 'fecha_emision': fecha_emision}
-    logo_path = finders.find('core/media/logo_ssa.png')
-    if logo_path:
-        contexto['logo_servicio'] = 'data:image/png;base64,' + base64.b64encode(Path(logo_path).read_bytes()).decode('ascii')
+    contexto['logo_servicio'] = logo_servicio_data_uri()
     html_string = render_to_string('inventario_tic/pdf_acta_computadores.html', contexto, request=request)
     response = HttpResponse(content_type='application/pdf')
     response['Content-Disposition'] = f'inline; filename="acta_computador_{computador.codigo_inventario}.pdf"'
