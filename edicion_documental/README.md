@@ -221,3 +221,14 @@ habitual de `simple_history`.
 python manage.py test edicion_documental convenios_aps --noinput
 python manage.py check
 ```
+
+
+## Hojas en el editor
+
+`paginacion.js` calcula separaciones visuales al importar y editar, usando las
+dimensiones y los m?rgenes de cada secci?n DOCX (A4 y 72 pt por defecto).
+Los saltos expl?citos `break-before:page` se mantienen. Los separadores autom?ticos
+son nodos temporales de TinyMCE y no se guardan ni se env?an al PDF.
+La distribuci?n depende de las fuentes del navegador; no garantiza las mismas
+p?ginas que Word. Las tablas y objetos indivisibles grandes pueden desbordar la
+hoja; la vista previa PDF sigue siendo la referencia para imprimir.

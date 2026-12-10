@@ -13,6 +13,7 @@ class EditorDocumentalWidget(forms.Textarea):
         return forms.Media(
             css={'all': (static('edicion_documental/css/preview_pdf.css'),)},
             js=(static('core/libs/tinymce/js/tinymce/tinymce.min.js'),
+                static('edicion_documental/js/paginacion.js'),
                 static('edicion_documental/js/editor.js'),
                 static('edicion_documental/js/importador.js') + '?v=html-adjunto-2',
                 static('edicion_documental/js/preview_pdf.js')),
