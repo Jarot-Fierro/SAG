@@ -40,6 +40,7 @@ CSRF_TRUSTED_ORIGINS = [origin.strip() for origin in
                         origin.strip()]
 
 FORCE_SCRIPT_NAME = os.getenv('FORCE_SCRIPT_NAME', '')
+PUBLIC_BASE_URL = os.getenv('PUBLIC_BASE_URL', 'http://localhost:8000').rstrip('/')
 if FORCE_SCRIPT_NAME == '':
     FORCE_SCRIPT_NAME = None
 
@@ -141,6 +142,7 @@ TEMPLATES = [
         'OPTIONS': {
             'context_processors': [
                 'django.template.context_processors.request',
+                'formularios.context_processors.public_base_url',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
                 'agenda_telefonica.context_processors.menu_sidebar',

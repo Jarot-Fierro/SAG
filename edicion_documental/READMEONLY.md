@@ -118,6 +118,195 @@ prueba, cambia una frase, pulsa **Guardar**, espera la confirmación en SAG y re
 | No aparece **Abrir Word**                        | Comprueba que la cuenta pertenece a **Editores documentales** y que estás creando un convenio. Los convenios HTML existentes muestran su flujo original.                              |
 | El archivo abre pero SAG no confirma el guardado | Comprueba que llega el callback y que la URL de la copia usa el origen de `ONLYOFFICE_URL` y su ruta `/cache/files/`.                                                                 |
 
-Stop-Service -Name DsExampleSvc
+## Ocultar la bienvenida y deshabilitar los ejemplos
 
+`/welcome/` es una página estática de bienvenida; `/example/` corresponde a la
+aplicación de demostración. Detener el servicio de ejemplos no oculta la bienvenida.
+Los siguientes pasos bloquean ambas y la raíz `/` con HTTP 404, conservando las rutas
+del editor integrado en SAG. No sustituyen la autenticación JWT.
+
+### Windows: instalación nativa
+
+Ejecutar PowerShell **como administrador**. Estas rutas corresponden a la instalación
+local en `C:\Program Files\ONLYOFFICE\DocumentServer`.
+
+1. Detener los ejemplos y deshabilitar su inicio:
+
+```powershell
+Stop-Service -Name DsExampleSvc
 Set-Service -Name DsExampleSvc -StartupType Disabled
+Get-Service -Name DsExampleSvc | Select-Object Name, Status, StartType
+```
+
+El resultado esperado es `Stopped` y `Disabled`. Mantener en ejecuci?n
+`DsDocServiceSvc`, `DsConverterSvc` y `DsProxySvc`.
+
+2. Respaldar los archivos que se modificarán:
+
+```powershell
+$confOnly = 'C:\Program Files\ONLYOFFICE\DocumentServer\nginx\conf'
+$respaldoOnly = Join-Path $confOnly ('respaldo-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
+New-Item -ItemType Directory -Path $respaldoOnly
+Copy-Item -LiteralPath "$confOnly\includes\ds-example.conf" -Destination $respaldoOnly
+Copy-Item -LiteralPath "$confOnly\includes\ds-docservice.conf" -Destination $respaldoOnly
+```
+
+3. Abrir `notepad "$confOnly\includes\ds-example.conf"` y reemplazar todo su
+contenido por el bloque Nginx compartido que aparece más abajo.
+4. Abrir `notepad "$confOnly\includes\ds-docservice.conf"` y reemplazar
+**solo** el bloque existente `location = / { ... }` por:
+
+```nginx
+location = / {
+    return 404;
+}
+```
+
+Conservar el resto del archivo: contiene rutas necesarias para SAG.
+
+5. Validar la configuración antes de aplicarla:
+
+```powershell
+Push-Location 'C:\Program Files\ONLYOFFICE\DocumentServer\nginx'
+.\nginx.exe -t
+Pop-Location
+```
+
+Solo si aparecen `syntax is ok` y `test is successful`, reiniciar el proxy:
+
+```powershell
+Restart-Service -Name DsProxySvc
+```
+
+Si la validación falla, corregir el error antes de reiniciar. Para revertir, copiar
+los dos archivos del respaldo a `includes`, volver a validar y reiniciar el proxy.
+
+### Linux: instalación nativa con systemd y Nginx
+
+No corresponde a Docker. Los nombres y rutas pueden variar por versión o distribución;
+verificarlos antes de editar. Ejecutar desde una consola con acceso a `sudo`.
+
+1. Identificar el servicio de ejemplos y los archivos activos:
+
+```bash
+systemctl list-unit-files 'ds-*'
+sudo nginx -T 2>&1 | less
+```
+
+Buscar en la salida de Nginx los archivos `ds-example.conf` y `ds-docservice.conf`,
+además del bloque `location = /`. Habitualmente se encuentran en
+`/etc/onlyoffice/documentserver/nginx/includes/`. Usar las rutas efectivamente
+incluidas por Nginx; no editar plantillas `.m4` ni crear bloques duplicados.
+
+2. Si existe la unidad `ds-example.service`, detenerla y deshabilitar su inicio:
+
+```bash
+sudo systemctl disable --now ds-example.service
+systemctl is-active ds-example.service
+systemctl is-enabled ds-example.service
+```
+
+Se espera `inactive` y `disabled` (estos comandos pueden devolver un código distinto
+de cero para esos estados). Si la unidad no existe, omitir este paso. Mantener
+funcionando `ds-docservice`, `ds-converter` y Nginx.
+
+3. Respaldar los archivos. Ajustar `conf_only` si la inspección mostr? otra ruta:
+
+```bash
+conf_only=/etc/onlyoffice/documentserver/nginx/includes
+backup_only="/var/backups/onlyoffice-nginx-$(date +%Y%m%d-%H%M%S)"
+sudo mkdir -p "$backup_only"
+sudo cp -a "$conf_only/ds-example.conf" "$backup_only/"
+sudo cp -a "$conf_only/ds-docservice.conf" "$backup_only/"
+printf 'Respaldo: %s\n' "$backup_only"
+```
+
+4. Editar los archivos:
+
+```bash
+sudo nano "$conf_only/ds-example.conf"
+```
+
+Reemplazar su contenido por el bloque Nginx compartido de abajo. Despu?s:
+
+```bash
+sudo nano "$conf_only/ds-docservice.conf"
+```
+
+Reemplazar **solo** el bloque existente `location = / { ... }` por:
+
+```nginx
+location = / {
+    return 404;
+}
+```
+
+Conservar todas las demás rutas del editor. Si la distribución organiza estos bloques
+en otros archivos, aplicar las mismas modificaciones en sus archivos activos.
+
+5. Validar y recargar únicamente si la validación pasa:
+
+```bash
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+Para revertir, usando la misma consola y las variables del respaldo:
+
+```bash
+sudo cp -a "$backup_only/ds-example.conf" "$conf_only/"
+sudo cp -a "$backup_only/ds-docservice.conf" "$conf_only/"
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+### Bloque Nginx compartido: contenido de ds-example.conf
+
+Aplicar tanto en Windows como en Linux, siguiendo los pasos anteriores:
+
+```nginx
+location = /welcome {
+    return 404;
+}
+
+location ^~ /welcome/ {
+    return 404;
+}
+
+location = /example {
+    return 404;
+}
+
+location ^~ /example/ {
+    return 404;
+}
+
+# Direcciones antiguas de bienvenida con versión.
+location ~ ^/[\d]+\.[\d]+\.[\d]+[.|-][\w]+/welcome(?:/.*)?$ {
+    return 404;
+}
+```
+
+### Verificación en ambas plataformas
+
+Usar `curl.exe` en Windows y `curl` en Linux. Ajustar el puerto si no es 80:
+
+```bash
+curl -I http://localhost/
+curl -I http://localhost/welcome
+curl -I http://localhost/welcome/
+curl -I http://localhost/welcome/index.html
+curl -I http://localhost/example
+curl -I http://localhost/example/
+curl -I http://localhost/example/prueba
+curl -I http://localhost/web-apps/apps/api/documents/api.js
+```
+
+Las primeras siete peticiones deben responder **404**; `api.js` debe responder **200**.
+Despu?s abrir un Word desde SAG, modificarlo, guardar y volver a abrirlo para comprobar
+la integración completa. No bloquear `/web-apps/`, `/sdkjs/`, `/cache/` ni las rutas de
+intercambio usadas por el editor.
+
+Estas modificaciones no requieren cambiar el `.env` de SAG porque no cambian el
+puerto ni la dirección del servidor. Una actualización o reconfiguración de ONLYOFFICE
+puede regenerar los archivos: conservar el respaldo y repetir la verificaci?n después
+de actualizar. Los pasos de Linux est?n documentados como gu?a y no fueron ejecutados
+en este equipo Windows.

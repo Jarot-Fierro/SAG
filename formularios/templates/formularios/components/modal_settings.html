@@ -37,12 +37,12 @@
 <div class="modal fade" id="send-form" tabindex="-1" aria-labelledby="send-form-title" aria-hidden="true">
 <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
     <div class="modal-header"><h2 class="modal-title fs-5" id="send-form-title">Compartir formulario</h2><button type="button" class="btn-close" id="close-send-form" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
-    <div class="modal-body"><label for="copy-url" class="form-label">Enlace de acceso</label><input type="url" class="form-control" readonly id="copy-url" value="{{ request.scheme }}://{{ request.get_host }}{% url 'formularios:view_form' form.code %}"></div>
+    <div class="modal-body"><label for="copy-url" class="form-label">Enlace de acceso</label><input type="url" class="form-control" readonly id="copy-url" value="{{ public_base_url }}{% url 'formularios:view_form' form.code %}"></div>
     <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button><button type="button" class="btn btn-primary" copy-btn><i class="bi bi-clipboard me-1" aria-hidden="true"></i>Copiar enlace</button></div>
 </div></div></div>
 <div class="modal fade" id="send-form-public" tabindex="-1" aria-labelledby="send-form-public-title" aria-hidden="true">
 <div class="modal-dialog modal-dialog-centered"><div class="modal-content">
     <div class="modal-header"><h2 class="modal-title fs-5" id="send-form-public-title">Compartir enlace con validación</h2><button type="button" class="btn-close" id="close-send-form-public" data-bs-dismiss="modal" aria-label="Cerrar"></button></div>
-    <div class="modal-body"><label for="copy-url-public" class="form-label">Enlace de acceso</label><input type="url" class="form-control" readonly id="copy-url-public" value="{{ request.scheme }}://{{ request.get_host }}{% url 'formularios:validate_form_identity' form.code %}"></div>
+    <div class="modal-body"><label for="copy-url-public" class="form-label">Enlace de acceso</label><input type="url" class="form-control" readonly id="copy-url-public" value="{{ public_base_url }}{% url 'formularios:validate_form_identity' form.code %}"></div>
     <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button><button type="button" class="btn btn-primary" copy-btn-public><i class="bi bi-clipboard me-1" aria-hidden="true"></i>Copiar enlace</button></div>
 </div></div></div>
