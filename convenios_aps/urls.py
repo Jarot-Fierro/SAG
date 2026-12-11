@@ -1,10 +1,13 @@
 from django.urls import path
 from .views import mantenedores, convenios
-from .views import documentos
+from .views import documentos, word
 
 app_name = 'convenios_aps'
 
 urlpatterns = [
+    path('documentos/word/subir/', word.subir, name='word_subir'),
+    path('documentos/word/<int:pk>/estado/', word.estado, name='word_estado'),
+    path('documentos/word/<int:pk>/descargar/', word.descargar, name='word_descargar'),
     path('documentos/descargar-html/', documentos.importar_documento, {'descargar_html': True}, name='documento_descargar_html'),
     path('documentos/previsualizar-pdf/', documentos.previsualizar_pdf, name='documento_previsualizar_pdf'),
     path('convenios/<int:pk>/documento/pdf/', documentos.descargar_pdf, name='documento_pdf'),

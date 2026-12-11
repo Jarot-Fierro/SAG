@@ -1,0 +1,33 @@
+{% extends 'base.html' %}
+{% block title %}Gestión documental{% endblock %}
+{% block content %}
+<div class="container-fluid pb-4">
+    <form method="post" enctype="multipart/form-data" class="card card-body mb-3">
+        {% csrf_token %}
+        {{ formulario.archivo.label_tag }}
+        {{ formulario.archivo }}
+        {{ formulario.archivo.errors }}
+        <div class="form-text">Archivos .docx de hasta 10 MB.</div>
+        <div><button class="btn btn-primary mt-3">Subir y editar</button></div>
+    </form>
+    <div class="table-responsive">
+        <table class="table align-middle">
+            <thead><tr><th>Documento</th><th>Último guardado</th><th>Acciones</th></tr></thead>
+            <tbody>
+                {% for documento in documentos %}
+                    <tr>
+                        <td>{{ documento.nombre }}</td>
+                        <td>{{ documento.guardado|date:"d/m/Y H:i:s"|default:"Original subido" }}</td>
+                        <td>
+                            <a class="btn btn-sm btn-outline-primary" href="{% url 'word_piloto:editor' documento.pk %}">Editar</a>
+                            <a class="btn btn-sm btn-outline-secondary" href="{% url 'word_piloto:descargar' documento.pk %}">Descargar</a>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="3">Todavía no hay documentos.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

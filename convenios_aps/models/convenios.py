@@ -25,6 +25,10 @@ class CrearConvenioAPS(StandardModelEstablishment):
         verbose_name='Documento principal',
         help_text='Contenido HTML del documento principal del convenio.',
     )
+    word = models.OneToOneField(
+        'edicion_documental.WordPiloto', on_delete=models.PROTECT, null=True, blank=True,
+        related_name='convenio_aps',
+    )
     archivos = models.ManyToManyField(
         'convenios_aps.ArchivoConvenioAPS',
         related_name='convenios',

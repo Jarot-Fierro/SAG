@@ -1,11 +1,13 @@
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import render
 
+from edicion_documental.vistas_word import puede_editar
+
 
 @login_required
 def intranet(request):
     modulos = request.user.modulos.filter(is_active=True)
-    return render(request, 'intranet/index.html', {'modulos': modulos})
+    return render(request, 'intranet/index.html', {'modulos': modulos, 'puede_editar_word': puede_editar(request.user)})
 
 
 from django.utils.dateparse import parse_datetime

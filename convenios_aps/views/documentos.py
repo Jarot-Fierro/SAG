@@ -35,7 +35,7 @@ def previsualizar_pdf(request):
         return JsonResponse({'error': ' '.join(str(e) for errores in form.errors.values() for e in errores)}, status=400)
     numero = form.cleaned_data.get('registro_id')
     if numero:
-        get_object_or_404(documentos_usuario(request.user), pk=numero)
+        get_object_or_404(documentos_usuario(request.user), pk=numero, word__isnull=True)
     response = HttpResponse(generar_pdf_contenido(form.cleaned_data['contenido'], numero=numero), content_type='application/pdf')
     response['Content-Disposition'] = 'inline; filename="vista_previa_convenio.pdf"'
     return response
@@ -45,7 +45,7 @@ def previsualizar_pdf(request):
 @never_cache
 @require_GET
 def descargar_pdf(request, pk):
-    convenio = get_object_or_404(documentos_usuario(request.user), pk=pk)
+    convenio = get_object_or_404(documentos_usuario(request.user), pk=pk, word__isnull=True)
     response = HttpResponse(generar_pdf_convenio(convenio), content_type='application/pdf')
     response['Content-Disposition'] = f'attachment; filename="convenio_{convenio.pk}.pdf"'
     return response
@@ -72,7 +72,7 @@ def importar_documento(request, descargar_html=False):
 @login_required
 @require_GET
 def historial_documento(request, pk):
-    convenio = get_object_or_404(documentos_usuario(request.user), pk=pk)
+    convenio = get_object_or_404(documentos_usuario(request.user), pk=pk, word__isnull=True)
     pagina = Paginator(convenio.history.select_related('history_user').order_by('-history_date', '-history_id'), 10).get_page(request.GET.get('page'))
     revisiones = [{
         'id': r.history_id, 'fecha': r.history_date, 'usuario': r.history_user,
@@ -90,7 +90,7 @@ def historial_documento(request, pk):
 @require_POST
 def restaurar_revision(request, pk, revision):
     with transaction.atomic():
-        convenio = get_object_or_404(documentos_usuario(request.user).select_for_update(), pk=pk)
+        convenio = get_object_or_404(documentos_usuario(request.user).select_for_update(), pk=pk, word__isnull=True)
         historica = get_object_or_404(convenio.history.all(), history_id=revision)
         try:
             comprobar_revision(convenio, request.POST.get('revision'))

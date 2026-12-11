@@ -34,7 +34,7 @@ class UserAdmin(BaseUserAdmin, StandardAdmin):
 
     resource_class = UserResource
 
-    filter_horizontal = ('modulos',)
+    filter_horizontal = ('modulos', 'groups')
     autocomplete_fields = (
         'establecimiento',
         'funcionario',
@@ -59,6 +59,7 @@ class UserAdmin(BaseUserAdmin, StandardAdmin):
                 'is_active',
                 'is_staff',
                 'is_superuser',
+                'groups',
             )
         }),
 

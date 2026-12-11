@@ -78,6 +78,53 @@ class ConveniosViewsTests(TestCase):
                 'tipo_convenio': self.tipo_convenio.pk, 'nombre_contacto': 'Contacto',
                 'correo_electronico': 'contacto@example.com', 'numero_telefono': '+56912345678'}
 
+    @override_settings(ONLYOFFICE_BROWSER_SECRET='secret-editor-de-prueba-de-32-bytes',
+                       ONLYOFFICE_OUTBOX_SECRET='secret-outbox-de-prueba-de-32-bytes')
+    def test_word_se_vincula_desde_el_formulario_de_convenio(self):
+        from django.contrib.auth.models import Group
+        from edicion_documental.tests.test_importacion import word_prueba
+
+        crear = reverse('convenios_aps:convenio_create')
+        subir = reverse('convenios_aps:word_subir')
+        self.assertEqual(self.client.post(subir, {'archivo': word_prueba()}).status_code, 403)
+        grupo = Group.objects.get(name='Editores documentales')
+        self.user.groups.add(grupo)
+        self.assertContains(self.client.get(crear), 'Abrir Word')
+        response = self.client.post(subir, {'archivo': word_prueba()})
+        self.assertEqual(response.status_code, 200)
+        word = response.json()
+        self.assertEqual(word['config']['editorConfig']['lang'], 'es')
+        self.assertNotContains(self.client.get(reverse('word_piloto:lista')), 'documento.docx')
+        error = self.client.post(crear, {**self.convenio_data(), 'word': word['id'], 'nombre_contacto': ''})
+        self.assertEqual(error.context['word_inicial']['id'], word['id'])
+        self.assertEqual(self.client.post(crear, {**self.convenio_data(), 'word': word['id']}).status_code, 302)
+        convenio = CrearConvenioAPS.objects.get()
+        self.assertEqual(convenio.word_id, word['id'])
+        editar = reverse('convenios_aps:convenio_update', args=[convenio.pk])
+        self.assertContains(self.client.get(editar), 'aps-word-inicial')
+        self.assertEqual(self.client.post(crear, {**self.convenio_data(), 'word': word['id']}).status_code, 200)
+        ajeno = get_user_model().objects.create_user(username='otro-editor', establecimiento=self.otro)
+        ajeno.groups.add(grupo)
+        self.client.force_login(ajeno)
+        self.assertEqual(self.client.get(word['estado']).status_code, 404)
+
+
+    def test_adjunta_pdf_con_nombre_largo_y_puntos_a_dos_convenios(self):
+        nombre = '1.01 - Fundamentos de Seguridad de la Información y Ciberseguridad.pdf'
+        crear = reverse('convenios_aps:convenio_create')
+        for _ in range(2):
+            respuesta = self.client.post(crear, {
+                **self.convenio_data(),
+                'anexos-0-archivo': SimpleUploadedFile(nombre, b'%PDF-1.7'),
+            })
+            self.assertEqual(respuesta.status_code, 302)
+
+        nombres = list(ArchivoConvenioAPS.objects.values_list('archivo', flat=True))
+        self.assertEqual(len(set(nombres)), 2)
+        self.assertTrue(all(ruta.endswith('.pdf') and len(ruta) > 100 for ruta in nombres))
+        self.assertEqual(CrearConvenioAPS.objects.filter(archivos__isnull=False).count(), 2)
+
+
     def test_carga_multiple_edicion_y_descarga(self):
         data = self.convenio_data()
         response = self.client.post(reverse('convenios_aps:convenio_create'), {
@@ -264,8 +311,8 @@ class ConveniosViewsTests(TestCase):
         self.assertFalse(CrearConvenioAPS.objects.exists())
         self.assertFalse(CrearConvenioAPS.history.exists())
         pagina = self.client.get(reverse('convenios_aps:convenio_create'))
-        self.assertContains(pagina, 'data-download-url="' + url + '"')
-        self.assertContains(pagina, 'importador.js?v=html-adjunto-2')
+        self.assertNotContains(pagina, 'data-download-url="' + url + '"')
+        self.assertNotContains(pagina, 'importador.js?v=html-adjunto-2')
 
     def test_descargar_html_valida_archivo_acceso_y_csrf(self):
         from django.test import Client
@@ -370,9 +417,9 @@ class ConveniosViewsTests(TestCase):
         from edicion_documental.servicios import importar_docx
         from edicion_documental.tests.test_importacion import word_con_imagen_y_tab
         formulario = self.client.get(reverse('convenios_aps:convenio_create'))
-        self.assertContains(formulario, 'data-documental-preview')
-        self.assertContains(formulario, 'Vista previa PDF')
-        self.assertContains(formulario, 'preview_pdf.js')
+        self.assertNotContains(formulario, 'data-documental-preview')
+        self.assertNotContains(formulario, 'Vista previa PDF')
+        self.assertNotContains(formulario, 'preview_pdf.js')
         html = importar_docx(word_con_imagen_y_tab()).html
         response = self.client.post(reverse('convenios_aps:documento_previsualizar_pdf'), {'contenido': html})
         self.assertEqual(response.status_code, 200)

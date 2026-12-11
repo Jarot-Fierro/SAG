@@ -4,7 +4,9 @@
 {% block title %}{{ title }}{% endblock %}
 {% block sidebar %}{% include 'convenios_aps/sidebar.html' %}{% endblock %}
 {% block buttons %}
-    {% if object %}
+    {% if object.word_id and puede_editar_word %}
+        <a href="{% url 'convenios_aps:word_descargar' object.word_id %}" class="btn btn-sm btn-outline-primary">Descargar Word</a>
+    {% elif object and not object.word_id %}
         <a href="{% url 'convenios_aps:documento_pdf' pk=object.pk %}" class="btn btn-sm btn-outline-primary"><i
                 class="bi bi-file-earmark-pdf me-1"></i>Descargar PDF</a>
     {% endif %}
@@ -53,7 +55,7 @@
                                         {% if form.tipo_establecimiento.help_text %}
                                             <div class="form-text">{{ form.tipo_establecimiento.help_text }}</div>{% endif %}
                                     </div>
-                                </div>
+                              </div>
                             </section>
 
                             <section class="col-12 mb-4" aria-labelledby="contacto-label">
@@ -95,12 +97,33 @@
                                         {% if form.numero_telefono.help_text %}
                                             <div class="form-text">{{ form.numero_telefono.help_text }}</div>{% endif %}
                                     </div>
-                                </div>
+                              </div>
                             </section>
 
                             <section class="col-12 mb-4" aria-labelledby="editor-convenio-label">
                               <div class="container">
                                 {{ form.revision }}
+                                {% if usar_word %}
+                                    <h6 id="editor-convenio-label">Documento principal</h6>
+                                    {% if puede_editar_word %}
+                                        <div data-aps-word data-upload="{% url 'convenios_aps:word_subir' %}">
+                                            <input type="hidden" name="word" value="{{ word_inicial.id|default:'' }}">
+                                            {% if not object and not word_inicial %}
+                                                <label class="form-label" for="aps-word-file">Subir Word (.docx)</label>
+                                                <div class="input-group mb-2">
+                                                    <input type="file" class="form-control" id="aps-word-file" accept=".docx">
+                                                    <button type="button" class="btn btn-outline-primary" data-word-upload>Abrir Word</button>
+                                                </div>
+                                            {% endif %}
+                                            <p class="form-text">Pulsa Guardar en ONLYOFFICE y espera la confirmación de SAG antes de guardar el convenio.</p>
+                                            <p data-word-status role="status"></p>
+                                            <div data-word-frame style="height: 650px" hidden><div id="aps-word-editor"></div></div>
+                                            {{ word_inicial|json_script:"aps-word-inicial" }}
+                                        </div>
+                                    {% else %}
+                                        <p class="form-text">La edición de Word está disponible para el grupo Editores documentales.</p>
+                                    {% endif %}
+                                {% else %}
                                 {% url 'convenios_aps:documento_importar' as importar_url %}
                                 {% url 'convenios_aps:documento_descargar_html' as descargar_html_url %}
                                 {% include 'edicion_documental/componentes/importador.html' with editor_id=form.documento_principal.id_for_label %}
@@ -116,6 +139,7 @@
                                 {% if object %}
                                     <a href="{% url 'convenios_aps:documento_historial' pk=object.pk %}">Ver historial
                                         del documento</a>{% endif %}
+                                {% endif %}
                               </div>
                             </section>
 
@@ -165,7 +189,14 @@
 
 {% block scripts %}
     {{ block.super }}
-    {{ form.media }}
+    {% if usar_word %}
+        {% if word_api %}
+            <script src="{{ word_api }}"></script>
+            <script src="{% static 'convenios_aps/js/convenio_word.js' %}"></script>
+        {% endif %}
+    {% else %}
+        {{ form.media }}
+    {% endif %}
     <script src="{% static 'convenios_aps/js/convenio_form.js' %}?v=20261207-directo"></script>
     <script src="{% static 'convenios_aps/js/convenio_anexos.js' %}"></script>
 {% endblock %}

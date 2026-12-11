@@ -37,6 +37,7 @@ class TipoEstablecimiento(StandardModelEstablishment):
 class ArchivoConvenioAPS(StandardModelEstablishment):
     archivo = models.FileField(
         upload_to='convenios_aps/adjuntos/%Y/%m/',
+        max_length=320,
         validators=[FileExtensionValidator(
             allowed_extensions=['xlsx', 'xls', 'csv', 'pdf', 'doc', 'docx'],
         )],

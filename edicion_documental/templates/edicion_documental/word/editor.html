@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% block title %}{{ word.nombre }}{% endblock %}
+{% block buttons %}
+    <a class="btn btn-outline-secondary" href="{% url 'word_piloto:lista' %}">Volver a documentos</a>
+    <a class="btn btn-outline-primary" href="{% url 'word_piloto:descargar' word.pk %}">Descargar última copia guardada</a>
+{% endblock %}
+{% block content %}
+    <div class="container-fluid pb-3">
+        {% if config %}
+            <p class="text-body-secondary">Usa Guardar en el editor antes de descargar la copia desde SAG.</p>
+            <div style="height: 75vh"><div id="word-editor"></div></div>
+            <p id="word-error" class="alert alert-danger mt-2" role="alert" hidden></p>
+            {{ config|json_script:"word-config" }}
+        {% else %}
+            <div class="alert alert-warning" role="alert">Falta configurar la conexión con ONLYOFFICE Docs.</div>
+        {% endif %}
+    </div>
+{% endblock %}
+{% block scripts %}
+    {% if config %}
+        <script src="{{ api_url }}"></script>
+        <script>
+            const errorWord = document.getElementById('word-error');
+            function mostrarError(mensaje) {
+                errorWord.textContent = mensaje;
+                errorWord.hidden = false;
+            }
+
+            if (window.DocsAPI) {
+                const configWord = JSON.parse(document.getElementById('word-config').textContent);
+                configWord.events = {
+                    onError(evento) {
+                        mostrarError(evento.data.errorDescription || 'No se pudo abrir o guardar el documento.');
+                    }
+                };
+                new DocsAPI.DocEditor('word-editor', configWord);
+            } else {
+                mostrarError('No se pudo conectar con ONLYOFFICE Docs.');
+            }
+        </script>
+    {% endif %}
+{% endblock %}
