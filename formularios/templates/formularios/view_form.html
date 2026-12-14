@@ -30,7 +30,7 @@
                             class="require-star text-danger">*</span></h1>
                     <input type="email" name="email-address" class="short-answer form-control"
                            placeholder="Tu correo electrónico" required
-                           {% if funcionario %}value="{{ funcionario.correo }}"{% endif %}>
+                           {% if funcionario %}value="{{ funcionario.correo }}" readonly{% endif %}>
                 </div>
             {% endif %}
             {% if form.collect_rut %}
@@ -38,7 +38,7 @@
                     <h1 class="question-title txtClr h5 mb-3">RUT: <span class="require-star text-danger">*</span></h1>
                     <input type="text" name="rut-address" id="rut-input" class="short-answer form-control"
                            placeholder="Tu RUT (ej: 12.345.678-9)" required
-                           {% if funcionario %}value="{{ funcionario.rut }}-{{ funcionario.dv }}"{% endif %}>
+                           {% if funcionario %}value="{{ funcionario.rut }}-{{ funcionario.dv }}" readonly{% endif %}>
                     <div class="invalid-feedback">
                         Por favor, ingresa un RUT válido.
                     </div>
