@@ -1,0 +1,14 @@
+{% extends "admin/delete_confirmation.html" %}
+{% block content_title %}<h1>Desvincular dispositivo TOTP</h1>{% endblock %}
+{% block delete_confirm %}
+    <p>¿Confirmas que verificaste la identidad de <strong>{{ object.usuario.username }}</strong>
+        ({{ object.usuario.establecimiento|default:"Sin establecimiento" }}) y quieres desvincular su autenticador?</p>
+    <p>Los códigos anteriores dejarán de funcionar. Si la cuenta usa TOTP, el próximo ingreso
+        con contraseña mostrará un nuevo QR. Las sesiones abiertas seguirán activas.</p>
+    <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="post" value="yes">
+        <input type="submit" value="Sí, desvincular">
+        <a class="button" href="{% url 'admin:mfa_dispositivototp_changelist' %}">Cancelar</a>
+    </form>
+{% endblock %}

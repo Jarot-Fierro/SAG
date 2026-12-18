@@ -8,7 +8,11 @@ from django.core.paginator import Paginator
 from django.db.models import Q
 from django.http import JsonResponse
 from django.shortcuts import render, redirect
-from django.urls import reverse_lazy
+from django.urls import reverse, reverse_lazy
+from django.utils.http import url_has_allowed_host_and_scheme
+
+from mfa.services.otp_service import obtener_politica
+from mfa.views.verificacion import iniciar_verificacion
 
 from core.filters.usuarios import FiltroUsuarios
 from core.forms.usuarios import RegistroForm, UsuarioForm
@@ -21,20 +25,26 @@ def login_view(request):
     if request.user.is_authenticated:
         return redirect('intranet:index')
 
-    next_url = request.GET.get('next') or request.POST.get('next') or 'intranet:index'
+    request.session.pop('mfa_pendiente', None)
+    next_url = request.GET.get('next') or request.POST.get('next')
+    if not url_has_allowed_host_and_scheme(next_url, {request.get_host()}, require_https=request.is_secure()):
+        next_url = reverse('intranet:index')
     tipo_acceso = request.POST.get('tipo_acceso', 'PERSONAL')
 
     if request.method == 'POST':
         # Preparar datos para AuthenticationForm según tipo_acceso
         post_data = request.POST.copy()
         if tipo_acceso == 'DEPARTAMENTO':
-            alias = post_data.get('alias', '')
+            alias = post_data.get('alias', '').strip().upper()
             if alias:
                 post_data['username'] = alias
 
         form = AuthenticationForm(request, data=post_data)
         if form.is_valid():
             user = form.get_user()
+            politica = obtener_politica(user)
+            if politica and politica.doble_factor_activo:
+                return iniciar_verificacion(request, user, next_url, politica)
             login(request, user)
 
             # Lógica de "Recuérdame"

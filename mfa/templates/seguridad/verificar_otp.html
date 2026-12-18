@@ -1,0 +1,58 @@
+{% extends 'base_login.html' %}
+{% block login_title %}Verificación de acceso · SAG{% endblock %}
+{% block login_content %}
+    <h1 class="h5 text-center fw-semibold">Verificación en dos pasos</h1>
+    <p class="text-center mb-3">Ingresa el código de 6 dígitos que enviamos a
+        <strong class="d-block text-break">{{ correo }}</strong>
+    </p>
+    {% if error %}<div class="alert alert-danger py-2 small" role="alert">{{ error }}</div>{% endif %}
+    <form method="post" action="{% url 'mfa:verificar' %}">
+        {% csrf_token %}
+        <input type="hidden" name="solicitud" value="{{ solicitud }}">
+        <label for="codigo" class="visually-hidden">Código de verificación de 6 dígitos</label>
+        <input type="text" id="codigo" name="codigo" class="form-control form-control-lg text-center fw-semibold"
+               style="letter-spacing:.45em; padding-left:.95em" autocomplete="one-time-code" inputmode="numeric"
+               pattern="[0-9]{6}" maxlength="6" placeholder="······" required autofocus aria-describedby="vigencia">
+        <p class="text-body-secondary text-center small my-2" id="vigencia">
+            <i class="bi bi-clock" aria-hidden="true"></i> El código vence en {{ vigencia }} segundos
+        </p>
+        <button class="btn btn-primary w-100" id="verificar" type="submit">Verificar código</button>
+        {% if puede_reenviar %}
+            <button class="btn btn-link w-100 mt-1" id="reenviar" type="submit" name="accion"
+                    value="reenviar" formnovalidate>Reenviar código</button>
+        {% endif %}
+    </form>
+    <div class="text-center mt-2">
+        <a href="{% url 'usuarios:login' %}" class="small"><i class="bi bi-arrow-left" aria-hidden="true"></i>
+            Volver al inicio de sesión</a>
+    </div>
+{% endblock %}
+{% block login_scripts %}
+<script>
+    (() => {
+        const inicio = Date.now();
+        const reenviar = document.getElementById('reenviar');
+        const reloj = document.getElementById('vigencia');
+        function actualizar() {
+            const transcurrido = Math.floor((Date.now() - inicio) / 1000);
+            const restante = {{ vigencia }} - transcurrido;
+            const espera = {{ espera }} - transcurrido;
+            if (restante <= 0) {
+                reloj.textContent = 'El código venció. Vuelve a iniciar sesión.';
+                document.getElementById('codigo').disabled = true;
+                document.getElementById('verificar').disabled = true;
+                if (reenviar) reenviar.hidden = true;
+                return;
+            }
+            const segundos = String(restante % 60).padStart(2, '0');
+            reloj.textContent = 'El código vence en ' + Math.floor(restante / 60) + ':' + segundos;
+            if (reenviar) {
+                reenviar.disabled = espera > 0;
+                reenviar.textContent = espera > 0 ? 'Reenviar código en ' + espera + ' s' : 'Reenviar código';
+            }
+            setTimeout(actualizar, 1000);
+        }
+        actualizar();
+    })();
+</script>
+{% endblock %}

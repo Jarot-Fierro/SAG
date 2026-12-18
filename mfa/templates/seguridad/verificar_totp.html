@@ -1,0 +1,46 @@
+{% extends 'base_login.html' %}
+{% block login_title %}{% if qr %}Configurar autenticador{% else %}Verificación de acceso{% endif %} · SAG{% endblock %}
+{% block login_content %}
+    <style>
+        .login-page { height: auto; min-height: 100vh; padding: 1rem 0; }
+        .login-box { max-width: calc(100vw - 2rem); }
+        .qr-sag { width: 210px; max-width: 100%; image-rendering: pixelated; }
+    </style>
+    <div class="text-center">
+        {% if qr %}
+            <h1 class="h5 fw-semibold mb-2">Configura tu autenticador</h1>
+            <p class="mb-1 small">Puedes usar <strong>Google Authenticator</strong> o
+                <strong>Microsoft Authenticator</strong>. Escanea el QR con una de las dos aplicaciones.</p>
+            <details class="small mb-1">
+                <summary class="text-primary">¿Cómo escaneo el QR?</summary>
+                <div class="text-start mt-2">
+                    <p class="mb-1"><strong>Google Authenticator</strong> · Pulsa + y elige «Escanear un código QR».</p>
+                    <p class="mb-1"><strong>Microsoft Authenticator</strong> · Pulsa + y elige «Otra cuenta».</p>
+                </div>
+            </details>
+            <img class="qr-sag" src="data:image/png;base64,{{ qr }}" alt="Código QR personal para vincular SAG">
+            <p class="small text-body-secondary mb-2">No compartas este QR. Solo lo necesitas para vincular tu cuenta.</p>
+        {% else %}
+            <h1 class="h5 fw-semibold mb-2">Verificación en dos pasos</h1>
+            <p class="mb-3">Abre la cuenta <strong>SAG</strong> en tu aplicación autenticadora y usa el código actual.</p>
+        {% endif %}
+    </div>
+    {% if error %}<div class="alert alert-danger py-2 small" role="alert">{{ error }}</div>{% endif %}
+    <form method="post" action="{% url 'mfa:verificar' %}">
+        {% csrf_token %}
+        <input type="hidden" name="solicitud" value="{{ solicitud }}">
+        <label for="codigo" class="form-label d-block text-center small mb-1">Código de 6 dígitos de SAG</label>
+        <input type="text" id="codigo" name="codigo" class="form-control form-control-lg text-center fw-semibold"
+               style="letter-spacing:.45em; padding-left:.95em" autocomplete="one-time-code" inputmode="numeric"
+               pattern="[0-9]{6}" maxlength="6" placeholder="······" required {% if not qr %}autofocus{% endif %}>
+        <p class="text-body-secondary text-center small my-2">El código cambia cada 30 segundos.</p>
+        <button class="btn btn-primary w-100" type="submit">
+            {% if qr %}Vincular e iniciar sesión{% else %}Verificar código{% endif %}
+        </button>
+    </form>
+    <div class="text-center mt-2">
+        <a href="{% url 'usuarios:login' %}" class="small"><i class="bi bi-arrow-left" aria-hidden="true"></i>
+            Volver al inicio de sesión</a>
+    </div>
+{% endblock %}
+{% block login_scripts %}{% endblock %}

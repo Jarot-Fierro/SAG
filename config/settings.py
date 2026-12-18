@@ -89,6 +89,8 @@ INSTALLED_APPS = [
     'django_user_agents',
     # STANDARD
     'core.apps.CoreConfig',
+    # MFA
+    'mfa.apps.MfaConfig',
     # AGENDA TELEFONICA
     'agenda_telefonica.apps.AgendaTelefonicaConfig',
     # SOPORTE

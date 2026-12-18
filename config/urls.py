@@ -73,6 +73,7 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path('funcionarios/v1/', funcionarios, name='funcionarios'),
     path("select2/", include("django_select2.urls")),
+    path('2fa/', include('mfa.urls')),
     path('', include('core.urls')),
     path('formularios/', include('formularios.urls')),
     path('agenda/', include('agenda_telefonica.urls')),

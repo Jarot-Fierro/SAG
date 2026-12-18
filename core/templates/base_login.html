@@ -1,7 +1,7 @@
 <html lang="en" data-bs-theme="light" style="color-scheme: light;"><!--begin::Head-->
 <head>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
-    <title>SAG</title>
+    <title>{% block login_title %}SAG{% endblock %}</title>
     {% load static %}
 
     <!--begin::Theme Init (prevents flash of incorrect theme on load, #6043)-->
@@ -71,6 +71,7 @@
         <div class="card-body login-card-body">
             {% include 'core/components/messages.html' %}
 
+            {% block login_content %}
             <p class="login-box-msg">Inicia sesión con tus credenciales</p>
 
             <!--begin::Login Tabs-->
@@ -214,6 +215,7 @@
             <p class="mb-0">
                 <a class="text-center" href="{% url 'usuarios:registro' %}">Registrate</a>
             </p>
+            {% endblock %}
         </div>
         <!-- /.login-card-body -->
     </div>
@@ -270,6 +272,7 @@
     })();
 </script>
 <!--end::Color Mode Toggle-->
+{% block login_scripts %}
 
 <script>
     document.addEventListener('DOMContentLoaded', function () {
@@ -320,6 +323,7 @@
         }
     });
 </script>
+{% endblock %}
 <!--end::Script-->
 
 

@@ -38,3 +38,5 @@ pypdf==7.3.0
 mammoth==1.13.1
 nh3==0.3.8
 PyJWT==2.15.1
+pyotp==2.12.5
+qrcode==8.3.1
